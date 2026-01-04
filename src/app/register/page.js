@@ -20,13 +20,17 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      // Connects to the Backend Register Route we made earlier
-      await axios.post('http://localhost:2121/api/auth/register', formData);
+      // 🟢 ARCHITECT FIX: Use your 'api' utility instead of a hardcoded port
+      // This automatically uses the correct URL and port from your config
+      await api.post('/auth/register', formData);
       
       alert("✅ Admin Account Created! You can now login.");
-      router.push('/login'); // Send to login page
+      router.push('/login'); 
     } catch (err) {
-      alert('Error: ' + (err.response?.data?.msg || 'Registration failed'));
+      // Improved error message to see exactly what the backend says
+      const errorMsg = err.response?.data?.msg || 'Registration failed. Check if email already exists.';
+      alert('Error: ' + errorMsg);
+      console.error("Registration Details:", err.response?.data);
     } finally {
       setLoading(false);
     }
