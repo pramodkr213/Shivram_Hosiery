@@ -6,7 +6,7 @@ import {
   FiHome, FiClipboard, FiTrendingUp,
   FiBarChart2, FiAlertTriangle, FiTarget,
   FiRotateCcw, FiShield,
-  FiPlusCircle // 🟢 Added for Surplus Tracking
+  FiPlusCircle 
 } from "react-icons/fi";
 import { PiDress } from "react-icons/pi";
 
@@ -38,7 +38,7 @@ export const SYSTEM_MODULES = [
       { name: "Product Master", href: "/products", icon: FiLayers },
       { name: "Sampling & R&D", href: "/sampling", icon: PiDress },
       { name: "Inventory", href: "/inventory", icon: FiBox },
-      { name: "Surplus Tracker", href: "/surplus", icon: FiPlusCircle }, // 🟢 NEW: Extra Pieces Shadow Ledger
+      { name: "Surplus Tracker", href: "/surplus", icon: FiPlusCircle }, 
     ]
   },
   {
@@ -84,6 +84,7 @@ export const SYSTEM_MODULES = [
     icon: FiPieChart,
     key: "analytics", 
     items: [
+      // 🟢 The href is /factory-intelligence, so the key for AuthGuard will be 'factory-intelligence'
       { name: "Intelligence Hub", href: "/factory-intelligence", icon: FiTarget },
       { name: "QC Hold/Returns", href: "/returns/admin", icon: FiShield }, 
       { name: "Reports Center", href: "/reports", icon: FiPieChart },
