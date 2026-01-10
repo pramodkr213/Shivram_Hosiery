@@ -38,26 +38,32 @@ export default function AdminQCReview() {
     if (!selectedJob || !decision) return;
 
     try {
-      const res = await api.post("/quality/review", {
-        jobId: selectedJob.jobId,
-        decision: decision,
-        adminNotes: adminNote
-      });
+      // 🟢 Logic: Check if ID starts with PO- or has item_id property
+      const isPO = selectedJob.jobId?.startsWith('PO-') || selectedJob.item_id;
       
-      // 🟢 Force Refresh Sequence
+      // Use the specific endpoint we added to purchaseController for POs
+      const endpoint = isPO ? "/procurement/review-decision" : "/quality/review";
+      
+      const payload = isPO 
+        ? { orderId: selectedJob._id, decision, adminNotes: adminNote }
+        : { jobId: selectedJob.jobId, decision, adminNotes: adminNote };
+
+      const res = await api.post(endpoint, payload);
+      
       setModalOpen(false);
       setSelectedJob(null);
       
-      // Wait a moment for DB to update then refresh list
+      // Refresh with a slight delay for database indexing
       setTimeout(() => {
         fetchHeldJobs();
       }, 500);
 
       alert(res.data.msg); 
     } catch (error) {
+      console.error("QC Review Decision Error:", error);
       alert("Error: " + (error.response?.data?.msg || error.message));
     }
-  };
+};
 
   return (
     <div className="p-6 max-w-[1600px] mx-auto animate-in fade-in h-screen flex flex-col">
@@ -94,29 +100,88 @@ export default function AdminQCReview() {
                 </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {heldJobs.map((job) => (
-                <tr key={job._id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="p-4">
-                    <div className="font-mono text-xs font-black text-slate-700">{job.jobId}</div>
-                    <div className="text-[10px] text-slate-400 font-bold mt-0.5">{new Date(job.updatedAt).toLocaleDateString()}</div>
-                  </td>
-                  <td className="p-4 font-bold text-slate-800 text-sm">
-                    {job.productId?.name}
-                    <div className="text-[9px] font-black text-slate-400 uppercase">SKU: {job.productId?.sku}</div>
-                  </td>
-                  <td className="p-4 text-center font-black text-red-600 bg-red-50/20">{job.qcResult?.rejectedQty || 0}</td>
-                  <td className="p-4 text-center font-black text-emerald-600 bg-emerald-50/20">{job.qcResult?.passedQty || 0}</td>
-                  <td className="p-4">
-                    <p className="text-xs italic text-slate-500 line-clamp-2 leading-relaxed">"{job.qcResult?.notes || 'N/A'}"</p>
-                  </td>
-                  <td className="p-4 text-right">
-                    <div className="flex justify-end gap-2">
-                        <button onClick={() => openReviewModal(job, 'approve')} className="bg-emerald-600 text-white text-[9px] font-black px-4 py-2 rounded-lg shadow-lg uppercase">Approve</button>
-                        <button onClick={() => openReviewModal(job, 'reject')} className="bg-red-600 text-white text-[9px] font-black px-4 py-2 rounded-lg shadow-lg uppercase">Scrap</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+            {heldJobs.map((job) => {
+  // 🟢 LOGIC: Determine if this is a Purchase Order or Production Job
+  const isPO = job.isPO || job.jobId?.startsWith('PO-') || !!job.item_id;
+  
+  // For POs, the data is in the latest history entry; for Jobs, it's in qcResult
+  const lastLog = isPO ? job.history?.[job.history.length - 1] : job.qcResult;
+  
+  // Mapping logic to ensure correct display of fields
+  const inspector = isPO ? lastLog?.receivedBy : lastLog?.inspector;
+  const notes = isPO ? (lastLog?.status || "Pending Material Review") : lastLog?.notes;
+  const rejected = isPO ? (Number(lastLog?.rejected) || 0) : (Number(lastLog?.rejectedQty) || 0);
+  
+  // 🎯 FIX: 'sample' is the total shipment qty for POs, ensuring rate is not 300%
+  const sample = isPO ? (Number(lastLog?.qty) || 1) : (Number(lastLog?.sampleSize) || 1);
+  const passed = isPO ? (Number(lastLog?.qty || 0) - Number(lastLog?.rejected || 0)) : (lastLog?.passedQty || 0);
+  
+  const rejectionRate = ((rejected / sample) * 100).toFixed(1);
+
+  return (
+    <tr key={job._id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-50">
+      <td className="p-4">
+        <div className="font-mono text-xs font-black text-slate-700">{job.jobId}</div>
+        <div className="text-[10px] text-slate-400 font-bold mt-0.5">
+          {new Date(job.updatedAt || job.createdAt).toLocaleDateString()}
+        </div>
+        <span className="text-[8px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 font-black uppercase mt-1 inline-block">
+          {isPO ? "Vendor Shipment" : "In-House Production"}
+        </span>
+      </td>
+
+      {/* 🟢 UPDATED PRODUCT CELL: Safely handles both data types */}
+      <td className="p-4">
+        <div className="font-bold text-slate-800 text-sm">
+          {job.productName || job.productId?.name || job.itemName || "Unknown Product"}
+        </div>
+        <div className="text-[9px] font-black text-slate-400 uppercase tracking-tighter">
+          {isPO ? `TYPE: ${job.itemType}` : `SKU: ${job.productId?.sku || 'N/A'}`}
+        </div>
+      </td>
+
+      <td className="p-4 text-center bg-red-50/20">
+        <div className="font-black text-red-600 text-lg">{rejected}</div>
+        <div className={`text-[10px] font-black px-1.5 py-0.5 rounded-full inline-block mt-1 ${rejectionRate >= 20 ? 'bg-red-600 text-white animate-pulse' : 'bg-orange-100 text-orange-600'}`}>
+          {rejectionRate}% FAIL
+        </div>
+      </td>
+
+      <td className="p-4 text-center bg-emerald-50/20 border-x border-white">
+        <div className="font-black text-emerald-600 text-lg">{passed}</div>
+        <div className="text-[9px] font-bold text-slate-400 uppercase">
+          {isPO ? `Approved to Add / ${sample}` : `Sample: ${sample}`}
+        </div>
+      </td>
+
+      <td className="p-4 max-w-[250px]">
+        <div className="text-[9px] font-black text-slate-400 uppercase mb-1 flex items-center gap-1">
+          <FiUser size={10} /> {inspector || 'Unknown Inspector'}
+        </div>
+        <p className="text-xs italic text-slate-600 line-clamp-2 leading-relaxed">
+          "{notes || 'No remarks provided.'}"
+        </p>
+      </td>
+
+      <td className="p-4 text-right">
+        <div className="flex justify-end gap-2">
+          <button 
+            onClick={() => openReviewModal(job, 'approve')} 
+            className="bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-black px-4 py-2.5 rounded-xl uppercase shadow-lg shadow-emerald-100 transition-all active:scale-95"
+          >
+            Approve
+          </button>
+          <button 
+            onClick={() => openReviewModal(job, 'reject')} 
+            className="bg-red-600 hover:bg-red-700 text-white text-[9px] font-black px-4 py-2.5 rounded-xl uppercase shadow-lg shadow-red-100 transition-all active:scale-95"
+          >
+            Scrap
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+})}
             </tbody>
           </table>
         </div>

@@ -39,6 +39,7 @@ export const SYSTEM_MODULES = [
       { name: "Sampling & R&D", href: "/sampling", icon: PiDress },
       { name: "Inventory", href: "/inventory", icon: FiBox },
       { name: "Surplus Tracker", href: "/surplus", icon: FiPlusCircle }, 
+      { name: "Loose Stock Ledger", href: "/loose-ledger", icon: FiBarChart2 }, // 🟢 Added Loose Piece Tracking here
     ]
   },
   {
@@ -84,7 +85,6 @@ export const SYSTEM_MODULES = [
     icon: FiPieChart,
     key: "analytics", 
     items: [
-      // 🟢 The href is /factory-intelligence, so the key for AuthGuard will be 'factory-intelligence'
       { name: "Intelligence Hub", href: "/factory-intelligence", icon: FiTarget },
       { name: "QC Hold/Returns", href: "/returns/admin", icon: FiShield }, 
       { name: "Reports Center", href: "/reports", icon: FiPieChart },

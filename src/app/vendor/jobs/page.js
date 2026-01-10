@@ -135,22 +135,52 @@ export default function VendorSpreadsheetPage() {
                         {job.status.replace("_", " ")}
                       </span>
                     </td>
+
                     <td className="p-4 text-center">
-                      {job.logisticsStatus === "In_Transit" ? (
-                        <div className="text-blue-600 font-black text-[9px] uppercase flex items-center justify-center gap-1">
-                          <FiTruck size={12} className="animate-bounce" /> In Transit
-                        </div>
-                      ) : (
-                        <div className="flex flex-col gap-1 items-center">
-                          {job.currentStep === 'Cutting_Pending' && <button onClick={() => handleStageUpdate(job.jobId, 'Cutting_Started')} className="w-full bg-blue-600 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Start Cutting</button>}
-                          {job.currentStep === 'Cutting_Started' && <button onClick={() => handleStageUpdate(job.jobId, 'Cutting_Completed')} className="w-full bg-blue-800 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Cutting Done</button>}
-                          {job.currentStep === 'Stitching_Pending' && <button onClick={() => handleStageUpdate(job.jobId, 'Sewing_Started')} className="w-full bg-indigo-600 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Start Stitching</button>}
-                          {job.currentStep === 'Sewing_Started' && <button onClick={() => { setSelectedJob(job); setIsModalOpen(true); }} className="w-full bg-orange-600 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Dispatch</button>}
-                          {job.currentStep === 'Packaging_Pending' && <button onClick={() => handleStageUpdate(job.jobId, 'Packaging_Started')} className="w-full bg-purple-600 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Start Packing</button>}
-                          {job.currentStep === 'Packaging_Started' && <button onClick={() => { setSelectedJob(job); setIsModalOpen(true); }} className="w-full bg-slate-900 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Packing Dispatch</button>}
-                        </div>
-                      )}
-                    </td>
+  {job.logisticsStatus === "In_Transit" ? (
+    <div className="text-blue-600 font-black text-[9px] uppercase flex items-center justify-center gap-1">
+      <FiTruck size={12} className="animate-bounce" /> In Transit to Factory
+    </div>
+  ) : (
+    <div className="flex flex-col gap-1 items-center">
+      {/* --- PHASE 1: CUTTING --- */}
+      {job.currentStep === 'Cutting_Pending' && (
+        <button onClick={() => handleStageUpdate(job.jobId, 'Cutting_Started')} className="w-full bg-blue-600 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Start Cutting</button>
+      )}
+      {job.currentStep === 'Cutting_Started' && (
+        <button onClick={() => handleStageUpdate(job.jobId, 'Cutting_Completed')} className="w-full bg-blue-800 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Finish Cutting</button>
+      )}
+
+      {/* --- PHASE 2: STITCHING --- */}
+      {job.currentStep === 'Stitching_Pending' && (
+        <button onClick={() => handleStageUpdate(job.jobId, 'Sewing_Started')} className="w-full bg-indigo-600 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Start Stitching</button>
+      )}
+      {job.currentStep === 'Sewing_Started' && (
+        <button onClick={() => handleStageUpdate(job.jobId, 'Stitching_Completed')} className="w-full bg-indigo-800 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Finish Stitching</button>
+      )}
+
+      {/* --- PHASE 3: PACKAGING (Now visible after Stitching is Done) --- */}
+      {job.currentStep === 'Packaging_Pending' && (
+        <button onClick={() => handleStageUpdate(job.jobId, 'Packaging_Started')} className="w-full bg-purple-600 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Start Packing</button>
+      )}
+      {job.currentStep === 'Packaging_Started' && (
+        <button onClick={() => handleStageUpdate(job.jobId, 'Packaging_Completed')} className="w-full bg-purple-800 text-white py-1.5 rounded-lg text-[9px] font-black uppercase">Finish Packing</button>
+      )}
+
+      {/* 🚀 THE FINAL DISPATCH TRIGGER: 
+          Now only appears if Packaging is done, OR if the job has no packaging and stitching is done.
+      */}
+      {(job.currentStep === 'Packaging_Completed' || (job.currentStep === 'QC_Pending' && job.status !== 'Completed')) && (
+        <button 
+          onClick={() => { setSelectedJob(job); setIsModalOpen(true); }} 
+          className="w-full mt-2 bg-orange-600 text-white py-2 rounded-lg text-[10px] font-black uppercase shadow-lg shadow-orange-100 animate-pulse border-2 border-white"
+        >
+          🚀 Dispatch to Factory
+        </button>
+      )}
+    </div>
+  )}
+</td>
                   </tr>
                 ))}
               </tbody>

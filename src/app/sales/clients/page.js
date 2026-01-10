@@ -110,11 +110,19 @@ const HistoryModal = ({ isOpen, onClose, client }) => {
 
 // ACTIVITY MODAL
 const ActivityModal = ({ isOpen, onClose, client, onSuccess }) => {
-  const [formData, setFormData] = useState({
-    type: "Call",
-    status: "",
-    remark: "",
-  });
+  // 🟢 Update your formData state (around line 20)
+const [formData, setFormData] = useState({
+  clientName: '',
+  contactPerson: '',
+  phone: '',
+  location: '',
+  leadType: 'Silver', // 🟢 Added: Matches your Diamond/Gold/Silver Enum
+  productCategory: '',
+  selectedItem: '',
+  expectedQuantity: '',
+  offerRate: '',
+  status: 'New'
+});
   useEffect(() => {
     if (client)
       setFormData((prev) => ({
@@ -465,7 +473,7 @@ export default function ClientsPage() {
       email: "",
       paymentTerms: "30 Days",
       salesPerson: defaultSalesPerson,
-      leadType: "Medium",
+      leadType: "Gold",
       interestedProducts: [],
     });
     setIsEditMode(false);
@@ -522,7 +530,7 @@ export default function ClientsPage() {
 
   return (
     <AuthGuard requiredPermission="sales_clients">
-      <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="space-y-6 ml-6 animate-in fade-in duration-500">
         <div className="flex items-center justify-between border-b border-slate-200 pb-4">
           <div>
             <h1 className="text-2xl font-extrabold text-slate-900">
@@ -741,20 +749,18 @@ export default function ClientsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Customer Tier (Priority)
-                    </label>
-                    <select
-                      name="leadType"
-                      value={formData.leadType || "Silver"}
-                      onChange={handleChange}
-                      className="w-full p-3 bg-white border border-slate-200 rounded-xl font-bold outline-none text-slate-700"
-                    >
-                      <option value="Diamond">💎 Diamond (Top Priority)</option>
-                      <option value="Gold">✨ Gold (Medium Priority)</option>
-                      <option value="Silver">🥈 Silver (Standard)</option>
-                    </select>
-                  </div>
+  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Lead Tier (Priority)</label>
+  <select 
+    name="leadType"
+    value={formData.leadType}
+    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-blue-500/20 outline-none"
+    onChange={handleChange}
+  >
+    <option value="Diamond">💎 Diamond (High Priority)</option>
+    <option value="Gold">✨ Gold (Medium Priority)</option>
+    <option value="Silver">🥈 Silver (Standard)</option>
+  </select>
+</div>
 
                   <div>
                     <label className="block text-xs font-bold text-slate-500 uppercase mb-1">

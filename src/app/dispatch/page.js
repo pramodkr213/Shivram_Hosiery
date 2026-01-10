@@ -81,16 +81,12 @@ export default function LogisticsPage() {
   };
 
   const checkOrderStockStatus = (orderItems) => {
-    let canFulfill = true;
-    for (const item of orderItems) {
-      const stock = getStockLevel(item.productName);
-      const remainingToShip = item.qtyOrdered - (item.qtyDispatched || 0);
-      if (stock < remainingToShip && remainingToShip > 0) {
-        canFulfill = false;
-        break;
-      }
-    }
-    return canFulfill;
+    if (!orderItems) return false;
+    // 🟢 Logic: The Dispatch button appears ONLY if the priority waterfall 
+    // has successfully secured the stock for this specific order.
+    return orderItems.every(item => 
+      (item.qtyAllocated || 0) >= ((item.qtyOrdered || 0) - (item.qtyDispatched || 0))
+    );
   };
 
   // 🟢 HELPER: Safely gets the address from the populated clientId
@@ -104,8 +100,12 @@ export default function LogisticsPage() {
     const items = order.items.map((item) => {
       const remaining = item.qtyOrdered - (item.qtyDispatched || 0);
       const stock = getStockLevel(item.productName);
+      
+      // 🟢 FIX: Safe ID resolution to prevent "reading '_id' of undefined" error
+      const productId = item.product?._id || item.product || null;
+
       return {
-        productId: item.product._id || item.product,
+        productId: productId,
         productName: item.productName,
         ordered: item.qtyOrdered,
         alreadySent: item.qtyDispatched || 0,
@@ -464,215 +464,191 @@ export default function LogisticsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {filteredList
-                .sort((a, b) => {
-                  // 🟢 Priority: Diamond (1) > Gold (2) > Silver (3)
-                  const tierMap = { Diamond: 1, Gold: 2, Silver: 3 };
-                  const aTier = a.clientId?.leadType || "Silver";
-                  const bTier = b.clientId?.leadType || "Silver";
-                  return tierMap[aTier] - tierMap[bTier];
-                })
-                .map((order) => {
-                  const canDispatch = checkOrderStockStatus(order.items);
+            {filteredList
+  .sort((a, b) => {
+    // 🟢 1. Priority Sorting: Diamond (1) > Gold (2) > Silver (3)
+    const tierMap = { Diamond: 1, Gold: 2, Silver: 3 };
+    const aTier = a.clientId?.leadType || "Silver";
+    const bTier = b.clientId?.leadType || "Silver";
+    return tierMap[aTier] - tierMap[bTier];
+  })
+  .map((order) => {
+    // 🟢 2. Check if this specific order has its stock secured
+    const canDispatch = checkOrderStockStatus(order.items);
 
-                  return (
-                    <tr
-                      key={order._id}
-                      className="hover:bg-slate-50 transition-colors"
-                    >
-                      <td className="p-4 align-top border-r border-slate-200">
-                        <span className="font-mono text-blue-600 font-bold text-xs bg-blue-50 px-2 py-1 rounded">
-                          {order.orderId}
-                        </span>
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {order.clientId?.leadType === "Diamond" && (
-                            <span className="bg-cyan-100 text-cyan-700 text-[9px] font-black px-2 py-0.5 rounded shadow-sm border border-cyan-200 uppercase">
-                              💎 Diamond
-                            </span>
-                          )}
-                          {order.clientId?.leadType === "Gold" && (
-                            <span className="bg-amber-100 text-amber-700 text-[9px] font-black px-2 py-0.5 rounded shadow-sm border border-amber-200 uppercase">
-                              ✨ Gold
-                            </span>
-                          )}
-                          {order.clientId?.leadType === "Silver" && (
-                            <span className="bg-slate-100 text-slate-600 text-[9px] font-black px-2 py-0.5 rounded border border-slate-200 uppercase">
-                              🥈 Silver
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[10px] text-slate-400 mt-2 flex items-center gap-1">
-                          <FiFileText />{" "}
-                          {new Date(order.createdAt).toLocaleDateString()}
-                        </div>
-                        {order.status === "Partially_Dispatched" && (
-                          <div className="mt-2 text-[9px] font-black text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full uppercase w-fit tracking-tighter">
-                            Partially Shipped
-                          </div>
-                        )}
-                      </td>
+    return (
+      <tr key={order._id} className="hover:bg-slate-50 transition-colors">
+        {/* column 1: Order Ref & Priority Badges */}
+        <td className="p-4 align-top border-r border-slate-200">
+          <span className="font-mono text-blue-600 font-bold text-xs bg-blue-50 px-2 py-1 rounded">
+            {order.orderId}
+          </span>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {order.clientId?.leadType === "Diamond" && (
+              <span className="bg-cyan-100 text-cyan-700 text-[9px] font-black px-2 py-0.5 rounded shadow-sm border border-cyan-200 uppercase animate-pulse">
+                💎 Diamond Tier
+              </span>
+            )}
+            {order.clientId?.leadType === "Gold" && (
+              <span className="bg-amber-100 text-amber-700 text-[9px] font-black px-2 py-0.5 rounded shadow-sm border border-amber-200 uppercase">
+                ✨ Gold Tier
+              </span>
+            )}
+            {order.clientId?.leadType === "Silver" && (
+              <span className="bg-slate-100 text-slate-600 text-[9px] font-black px-2 py-0.5 rounded border border-slate-200 uppercase">
+                🥈 Silver Tier
+              </span>
+            )}
+          </div>
+          <div className="text-[10px] text-slate-400 mt-2 flex items-center gap-1">
+            <FiFileText /> {new Date(order.createdAt).toLocaleDateString()}
+          </div>
+          {order.status === "Partially_Dispatched" && (
+            <div className="mt-2 text-[9px] font-black text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full uppercase w-fit tracking-tighter">
+              Partially Shipped
+            </div>
+          )}
+        </td>
 
-                      <td className="p-4 align-top border-r border-slate-200">
-                        <div className="font-bold text-slate-800">
-                          {order.customerName}
-                        </div>
-                        <div className="text-xs text-slate-500 mt-1 flex items-start gap-1">
-                          <FiMapPin className="mt-0.5 text-slate-400 shrink-0" />
-                          <span className="font-medium text-slate-600 leading-relaxed">
-                            {getCustomerAddress(order)}
-                          </span>
-                        </div>
-                      </td>
+        {/* column 2: Customer Info */}
+        <td className="p-4 align-top border-r border-slate-200">
+          <div className="font-bold text-slate-800">{order.customerName}</div>
+          <div className="text-xs text-slate-500 mt-1 flex items-start gap-1">
+            <FiMapPin className="mt-0.5 text-slate-400 shrink-0" />
+            <span className="font-medium text-slate-600 leading-relaxed">
+              {getCustomerAddress(order)}
+            </span>
+          </div>
+        </td>
 
-                      {activeTab === "pending" ? (
-                        <>
-                          <td className="p-4 align-top border-r border-slate-200 text-center">
-                            <span
-                              className={`px-2 py-1 rounded-full text-[10px] uppercase font-bold flex items-center justify-center gap-1 w-fit mx-auto ${
-                                order.priority === "High"
-                                  ? "bg-red-100 text-red-700"
-                                  : "bg-blue-50 text-blue-700"
-                              }`}
-                            >
-                              {order.priority || "Normal"}
-                            </span>
-                          </td>
+        {activeTab === "pending" ? (
+  <>
+    {/* column 3: Customer Tier Priority Mapping */}
+    <td className="p-4 align-top border-r border-slate-200 text-center">
+      {order.priority === "High" ? (
+        <span className="bg-cyan-100 text-cyan-700 px-3 py-1 rounded-full text-[10px] font-black uppercase border border-cyan-200 shadow-sm flex items-center justify-center gap-1 w-fit mx-auto">
+          💎 Diamond
+        </span>
+      ) : order.priority === "Medium" ? (
+        <span className="bg-amber-50 text-amber-600 px-3 py-1 rounded-full text-[10px] font-black uppercase border border-amber-200 flex items-center justify-center gap-1 w-fit mx-auto">
+          ✨ Gold
+        </span>
+      ) : (
+        <span className="bg-slate-50 text-slate-500 px-3 py-1 rounded-full text-[10px] font-black uppercase border border-slate-200 flex items-center justify-center gap-1 w-fit mx-auto">
+          🥈 Silver
+        </span>
+      )}
+    </td>
 
-                          <td className="p-4 align-top border-r border-slate-200">
-                            {order.items.map((item, idx) => {
-                              const remaining =
-                                item.qtyOrdered - (item.qtyDispatched || 0);
-                              return (
-                                <div
-                                  key={idx}
-                                  className="mb-2 p-2 bg-slate-50 rounded border border-slate-100"
-                                >
-                                  <p className="text-xs font-bold text-slate-700 leading-tight">
-                                    {item.productName}
-                                  </p>
-                                  <div className="flex justify-between text-[10px] mt-1 text-slate-500 font-bold">
-                                    <span>Ord: {item.qtyOrdered}</span>
-                                    <span className="text-blue-600">
-                                      Disp: {item.qtyDispatched || 0}
-                                    </span>
-                                    <span className="text-orange-600">
-                                      Bal: {remaining}
-                                    </span>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </td>
+    {/* column 4: Item Details (Allocated vs To Produce) */}
+    <td className="p-4 align-top border-r border-slate-200">
+      {order.items.map((item, idx) => {
+        const remaining = item.qtyOrdered - (item.qtyDispatched || 0);
+        return (
+          <div key={idx} className="mb-2 p-2 bg-slate-50 rounded border border-slate-100">
+            <p className="text-xs font-bold text-slate-700 leading-tight">{item.productName}</p>
+            <div className="flex justify-between text-[10px] mt-1 text-slate-500 font-bold">
+              <span className="text-slate-400 uppercase">Ord: {item.qtyOrdered}</span>
+              <span className="text-emerald-600 uppercase">Secured: {item.qtyAllocated}</span>
+              {item.qtyToProduce > 0 && (
+                <span className="text-red-500 uppercase">To Mfg: {item.qtyToProduce}</span>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </td>
 
-                          <td className="p-4 align-top text-right border-r border-slate-200">
-                            <div className="flex flex-col gap-1 items-end">
-                              {order.items.map((item, idx) => {
-                                const stock = getStockLevel(item.productName);
-                                const remaining =
-                                  item.qtyOrdered - (item.qtyDispatched || 0);
-                                if (remaining <= 0) return null;
-                                return (
-                                  <div
-                                    key={idx}
-                                    className="flex flex-col items-end"
-                                  >
-                                    <span
-                                      className={`text-[10px] font-black ${
-                                        stock >= remaining
-                                          ? "text-emerald-600"
-                                          : "text-red-500"
-                                      }`}
-                                    >
-                                      {stock} PCS
-                                    </span>
-                                    <div className="w-12 h-0.5 bg-slate-100 rounded-full mt-0.5 overflow-hidden">
-                                      <div
-                                        className={`h-full ${
-                                          stock >= remaining
-                                            ? "bg-emerald-500"
-                                            : "bg-red-500"
-                                        }`}
-                                        style={{
-                                          width: `${Math.min(
-                                            100,
-                                            (stock / remaining) * 100
-                                          )}%`,
-                                        }}
-                                      ></div>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </td>
+    {/* column 5: Smart Stock Status (Restored Total Warehouse Stock) */}
+<td className="p-4 align-top text-right border-r border-slate-200 bg-slate-50/30">
+  <div className="flex flex-col gap-3 items-end">
+    {/* 🟢 RESTORED SECTION: Total physical items currently in the building */}
+    <div className="flex flex-col items-end border-b border-slate-200 pb-2 w-full">
+      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Total Whse Stock</span>
+      {order.items.map((item, idx) => (
+        <div key={`total-${idx}`} className="text-[10px] font-black text-slate-600">
+          {item.productName}: <span className={getStockLevel(item.productName) > 0 ? "text-slate-800" : "text-red-400"}>
+            {getStockLevel(item.productName)} PCS
+          </span>
+        </div>
+      ))}
+    </div>
 
-                          <td className="p-4 align-middle text-center">
-                            {canDispatch ? (
-                              <button
-                                onClick={() => openDispatchModal(order)}
-                                className="bg-slate-900 hover:bg-black text-white px-5 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 mx-auto shadow-md"
-                              >
-                                <FiTruck size={14} /> Dispatch
-                              </button>
-                            ) : (
-                              <span className="text-amber-600 text-[10px] font-black uppercase flex items-center justify-center gap-1">
-                                <FiActivity /> Wait for Mfg
-                              </span>
-                            )}
-                          </td>
-                        </>
-                      ) : (
-                        <>
-                          {/* 🟢 UPDATED: History View now handles Partial status labels correctly */}
+    {/* Priority Allocation Logic Status */}
+    {canDispatch ? (
+      <div className="flex flex-col items-end">
+        <span className="text-emerald-600 font-black text-[10px] flex items-center gap-1 uppercase">
+          <FiCheckCircle /> Secured
+        </span>
+        <div className="text-[9px] text-slate-400 mt-1">Ready to Load</div>
+      </div>
+    ) : (
+      <div className="flex flex-col items-end">
+        <span className="text-orange-500 font-black text-[10px] flex items-center gap-1 uppercase">
+          <FiActivity className="animate-pulse" /> Production
+        </span>
+        {/* Tier-specific status message */}
+        {order.clientId?.leadType === "Silver" && (
+          <p className="text-[8px] text-slate-400 italic text-right mt-1">Displaced by Diamond client</p>
+        )}
+        {order.clientId?.leadType === "Gold" && (
+          <p className="text-[8px] text-slate-400 italic text-right mt-1">Allocation pending</p>
+        )}
+      </div>
+    )}
+  </div>
+</td>
 
-                          <>
-                            {/* History View: Transport Detail */}
-                            <td className="p-4 align-top border-r border-slate-200">
-                              <div className="text-xs font-bold text-slate-800 uppercase">
-                                {order.dispatchDetails?.vehicleNo || "N/A"}
-                              </div>
-                              <div className="text-[10px] text-slate-400">
-                                Driver: {order.dispatchDetails?.driverName}
-                              </div>
-                            </td>
-
-                            {/* History View: Status */}
-                            <td className="p-4 align-top border-r border-slate-200">
-                              {/* 🟢 DYNAMIC STATUS COLORING */}
-                              <span
-                                className={`px-2 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                  order.status === "Dispatched"
-                                    ? "bg-green-100 text-green-700"
-                                    : "bg-orange-100 text-orange-700"
-                                }`}
-                              >
-                                {order.status === "Dispatched"
-                                  ? "Fully Dispatched"
-                                  : "Partially Dispatched"}
-                              </span>
-                              <div className="text-[9px] text-slate-400 mt-1">
-                                Last trip:{" "}
-                                {new Date(
-                                  order.dispatchDetails?.dispatchedAt
-                                ).toLocaleString()}
-                              </div>
-                            </td>
-
-                            {/* Options: Reprint */}
-                            <td className="p-4 align-middle text-center">
-                              <button
-                                onClick={() => setPrintOrder(order)}
-                                className="text-blue-600 border border-blue-200 bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-lg text-[10px] font-black uppercase flex items-center gap-2 mx-auto transition-all"
-                              >
-                                <FiPrinter /> Reprint Slip
-                              </button>
-                            </td>
-                          </>
-                        </>
-                      )}
-                    </tr>
-                  );
-                })}
+    {/* column 6: Action Button */}
+    <td className="p-4 align-middle text-center">
+      {canDispatch ? (
+        <button
+          onClick={() => openDispatchModal(order)}
+          className="bg-slate-900 hover:bg-black text-white px-5 py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 mx-auto shadow-md transition-all active:scale-95"
+        >
+          <FiTruck size={14} /> Dispatch
+        </button>
+      ) : (
+        <div className="flex flex-col items-center gap-1">
+          <span className="text-amber-600 text-[10px] font-black uppercase flex items-center justify-center gap-1">
+            <FiClock /> Wait for Mfg
+          </span>
+          <p className="text-[8px] text-slate-400 italic">Allocation pending</p>
+        </div>
+      )}
+    </td>
+  </>
+) : (
+          /* --- HISTORY VIEW --- */
+          <>
+            <td className="p-4 align-top border-r border-slate-200">
+              <div className="text-xs font-bold text-slate-800 uppercase">
+                {order.dispatchDetails?.vehicleNo || "N/A"}
+              </div>
+              <div className="text-[10px] text-slate-400">
+                Driver: {order.dispatchDetails?.driverName}
+              </div>
+            </td>
+            <td className="p-4 align-top border-r border-slate-200">
+              <span className={`px-2 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                  order.status === "Dispatched" ? "bg-green-100 text-green-700" : "bg-orange-100 text-orange-700"
+              }`}>
+                {order.status === "Dispatched" ? "Fully Shipped" : "Partially Shipped"}
+              </span>
+            </td>
+            <td className="p-4 align-middle text-center">
+              <button
+                onClick={() => setPrintOrder(order)}
+                className="text-blue-600 border border-blue-200 bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-lg text-[10px] font-black uppercase flex items-center gap-2 mx-auto transition-all"
+              >
+                <FiPrinter /> Reprint Slip
+              </button>
+            </td>
+          </>
+        )}
+      </tr>
+    );
+  })}
             </tbody>
           </table>
           {!loading && filteredList.length === 0 && (

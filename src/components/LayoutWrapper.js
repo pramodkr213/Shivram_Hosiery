@@ -1,29 +1,24 @@
 "use client";
-import { usePathname } from "next/navigation";
-import Sidebar from "../components/Layout/Sidebar";
+import Sidebar from "./Layout/Sidebar";
+import Footer from "./Footer";
 
 export default function LayoutWrapper({ children }) {
-  const pathname = usePathname();
-  
-  // Define pages where sidebar should be hidden
-  const isAuthPage = pathname === "/login" || pathname === "/register";
-
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      {/* Sidebar handles its own visibility, but we include it here */}
+    <div className="flex min-h-screen overflow-x-hidden">
+      {/* 1. Sidebar is fixed (usually w-64) */}
       <Sidebar />
 
-      {/* 🟢 CONDITIONAL STYLING:
-          - If Auth Page: Center content, No margin, No padding (Login page handles its own layout)
-          - If App Page: Add 'ml-64' (margin for sidebar) and 'p-8' (padding)
-      */}
-      <main 
-        className={`flex-1 w-full transition-all duration-300 ${
-          isAuthPage ? "flex items-center justify-center" : "ml-64 p-8"
-        }`}
-      >
-        {children}
-      </main>
+      {/* 2. Main Container: ml-64 to clear the sidebar and flex-col for the footer */}
+      <div className="flex-1 ml-64 flex flex-col min-h-screen">
+        
+        {/* 3. The main area grows to fill available space, pushing footer down */}
+        <main className="flex-grow p-4 md:p-8">
+          {children}
+        </main>
+
+        {/* 4. Footer will now sit perfectly at the bottom */}
+        <Footer />
+      </div>
     </div>
   );
 }

@@ -37,14 +37,16 @@ export default function ReturnsManagement() {
     setSearchResults([]);
     setSearchQuery(order.orderId);
     
+    // 🛡️ Added Safety Checks to prevent the '_id' undefined crash
     const initialItems = order.items.map(item => ({
-      productId: item.product._id || item.product,
-      productName: item.productName,
-      sku: item.product.sku || "N/A",
-      maxQty: item.qtyOrdered,
+      // Use optional chaining '?.' to handle missing products safely
+      productId: item.product?._id || item.product || "MISSING_ID",
+      productName: item.productName || item.product?.name || "Unknown Product",
+      sku: item.product?.sku || "N/A",
+      maxQty: item.qtyOrdered || 0,
       returnQty: 0,
-      reason: "", // Will be text input
-      condition: "Good" // Will be dropdown
+      reason: "", 
+      condition: "Good" 
     }));
     setReturnItems(initialItems);
   };

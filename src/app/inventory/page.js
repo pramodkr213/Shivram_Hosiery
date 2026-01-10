@@ -244,7 +244,7 @@ export default function InventoryPage() {
 
   return (
     <AuthGuard requiredPermission="inventory">
-      <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="space-y-8 animate-in ml-7 fade-in duration-500">
         {/* Header & Filters */}
 
         <div className="flex flex-col md:flex-row justify-between md:items-end gap-4 border-b border-slate-200 pb-6">
@@ -483,23 +483,21 @@ export default function InventoryPage() {
                     )}
                   </td>
 
-                  <td className="px-6 py-4">
-                    <div className="font-mono font-bold text-slate-700 text-lg">
-                      {Number(item.current).toFixed(2)}{" "}
-                      <span className="text-[10px] text-slate-400 font-bold">
-                        {item.unit}
-                      </span>
-                    </div>
-
-                    {item.batches && item.batches.length > 0 && (
-                      <button
-                        onClick={() => setViewStockItem(item)}
-                        className="text-[10px] text-blue-600 font-bold hover:underline flex items-center gap-1 mt-1 bg-blue-50 px-1.5 py-0.5 rounded w-fit"
-                      >
-                        <FiPackage size={10} /> View Lots
-                      </button>
-                    )}
-                  </td>
+                  <td className="px-6 py-4 text-center">
+  <div className="font-mono font-bold text-slate-700 text-lg">
+    {Number(item.current).toFixed(2)}{" "}
+    <span className="text-[10px] text-slate-400 font-bold">{item.unit}</span>
+  </div>
+  {/* 🟢 FIXED: Safe access to original object batches */}
+  {item.original?.stock?.batches?.length > 0 && (
+    <button
+      onClick={() => setViewStockItem(item.original)}
+      className="text-[10px] text-blue-600 font-bold hover:underline flex items-center gap-1 mt-1 bg-blue-50 px-2 py-0.5 rounded mx-auto"
+    >
+      <FiPackage size={10} /> View Lots
+    </button>
+  )}
+</td>
 
                   {/* Stock At Least */}
 
@@ -658,93 +656,65 @@ export default function InventoryPage() {
           />
         )}
 
-        {viewStockItem && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-in fade-in">
-            <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[80vh]">
-              <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
-                <div>
-                  <h3 className="font-bold text-lg text-slate-900 flex items-center gap-2">
-                    <FiPackage className="text-blue-600" /> Batch / Lot Details
-                  </h3>
+        {/* 🟢 FIXED: BATCH / LOT MODAL with LOOSE PIECE TRACKING */}
+{viewStockItem && (
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
+    <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[85vh]">
+      <div className="px-6 py-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+        <div>
+          <h3 className="font-black text-lg text-slate-900 flex items-center gap-2">
+            <FiPackage className="text-blue-600" /> Lot Breakdown
+          </h3>
+          <p className="text-[10px] text-slate-500 font-black uppercase tracking-widest mt-0.5">{viewStockItem.name}</p>
+        </div>
+        <button onClick={() => setViewStockItem(null)} className="p-2 hover:bg-slate-200 rounded-full text-slate-500 transition-colors"><FiX /></button>
+      </div>
 
-                  <p className="text-xs text-slate-500 font-bold mt-0.5">
-                    {viewStockItem.name}
-                  </p>
+      <div className="p-4 overflow-y-auto custom-scrollbar space-y-3">
+        {viewStockItem?.stock?.batches?.length > 0 ? (
+            viewStockItem.stock.batches.map((batch, idx) => {
+              // 🟢 Logic: Check if lot number identifies a loose piece lot
+              const isLoose = batch.lotNumber?.includes('-LOOSE');
+              return (
+                <div key={idx} className={`p-4 rounded-2xl border transition-all ${isLoose ? 'bg-orange-50 border-orange-200 ring-1 ring-orange-100' : 'bg-slate-50 border-slate-100'}`}>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-black text-slate-800">{batch.lotNumber}</span>
+                        {isLoose && <span className="bg-orange-600 text-white text-[8px] px-2 py-0.5 rounded-full font-black uppercase shadow-sm">Loose Lot</span>}
+                      </div>
+                      <div className="text-[10px] text-slate-400 font-bold mt-1 uppercase tracking-tighter flex items-center gap-1">
+                        <FiCalendar size={10}/> {new Date(batch.addedAt || batch.date || Date.now()).toLocaleDateString()}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className={`text-lg font-black ${isLoose ? 'text-orange-700' : 'text-slate-900'}`}>{batch.qty}</p>
+                      <p className="text-[9px] text-slate-400 font-black uppercase">{viewStockItem.unit || 'PCS'}</p>
+                    </div>
+                  </div>
+                  {batch.boxCount > 0 && (
+                    <div className="mt-3 pt-2 border-t border-slate-200/50 flex justify-between items-center">
+                        <span className="text-[9px] font-black text-slate-400 uppercase">Packaging</span>
+                        <span className="text-[9px] font-black text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200">{batch.boxCount} STANDARD BOXES</span>
+                    </div>
+                  )}
                 </div>
-
-                <button
-                  onClick={() => setViewStockItem(null)}
-                  className="p-2 hover:bg-slate-200 rounded-full text-slate-500 transition-colors"
-                >
-                  <FiX />
-                </button>
-              </div>
-
-              <div className="p-0 overflow-y-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px]">
-                    <tr>
-                      <th className="px-6 py-3 border-b border-slate-100">
-                        Lot Number
-                      </th>
-
-                      <th className="px-6 py-3 border-b border-slate-100">
-                        Date Added
-                      </th>
-
-                      <th className="px-6 py-3 border-b border-slate-100 text-right">
-                        Quantity
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody className="divide-y divide-slate-100">
-                    {viewStockItem.batches &&
-                    viewStockItem.batches.length > 0 ? (
-                      viewStockItem.batches.map((batch, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50">
-                          <td className="px-6 py-3 font-mono text-xs font-bold text-blue-600 bg-blue-50/30">
-                            {batch.lotNumber}
-                          </td>
-
-                          <td className="px-6 py-3 text-xs text-slate-500 flex items-center gap-1">
-                            <FiCalendar size={10} />{" "}
-                            {new Date(
-                              batch.addedAt || Date.now()
-                            ).toLocaleDateString()}
-                          </td>
-
-                          <td className="px-6 py-3 text-right font-black text-slate-800">
-                            {batch.qty}
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td
-                          colSpan="3"
-                          className="px-6 py-8 text-center text-slate-400 italic"
-                        >
-                          No active batches found.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="p-4 border-t border-slate-100 bg-slate-50 text-right flex justify-between items-center">
-                <span className="text-xs text-slate-400 font-bold uppercase">
-                  Total Physical
-                </span>
-
-                <span className="text-xl font-black text-slate-900">
-                  {Number(viewStockItem.current).toFixed(2)}
-                </span>
-              </div>
-            </div>
-          </div>
+              );
+            })
+        ) : (
+            <div className="py-12 text-center text-slate-400 italic text-sm">No batch data available.</div>
         )}
+      </div>
+
+      <div className="p-5 border-t border-slate-100 bg-slate-50 flex justify-between items-center">
+        <span className="text-xs text-slate-400 font-black uppercase">Live Stock Total</span>
+        <span className="text-2xl font-black text-slate-900">
+          {Number(viewStockItem.stock?.current || viewStockItem.stock?.warehouse || 0).toFixed(2)}
+        </span>
+      </div>
+    </div>
+  </div>
+)}
       </div>
     </AuthGuard>
   );

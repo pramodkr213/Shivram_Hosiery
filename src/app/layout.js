@@ -11,12 +11,12 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
-        {/* You can add specific head tags here if needed */}
+        {/* Standard head tags can go here */}
       </head>
-      {/* 🟢 FIXED: Added suppressHydrationWarning as requested */}
-      {/* 🟢 FIXED: Used standard system font stack to avoid Inter download errors */}
+      {/* 🟢 FIXED: Added suppressHydrationWarning to prevent console errors */}
+      {/* 🟢 FIXED: Using system font stack for maximum speed on EC2 */}
       <body 
-        className="antialiased font-sans bg-slate-50 text-slate-900" 
+        className="antialiased font-sans bg-slate-50 text-slate-900 min-h-screen" 
         suppressHydrationWarning={true}
       >
         <LayoutWrapper>

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import {
-  FiPlus, FiTrash2, FiLayers, FiTag, FiBox, FiX, FiSave, FiEdit3
+  FiPlus, FiTrash2, FiLayers, FiTag, FiBox, FiX, FiSave, FiEdit3, FiSearch
 } from "react-icons/fi";
 import { FaRupeeSign } from "react-icons/fa";
 import api from '@/utils/api';
@@ -202,59 +202,68 @@ export default function ProductForm({ onClose, onSuccess, initialData = null }) 
             </div>
 
             {/* Row 2: Dynamic Details with Quick Add */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-               
-               {/* 🟢 CATEGORY */}
-               <div className="space-y-2">
-                <label className={labelClass}>
-                    Category 
-                    <button type="button" onClick={() => setShowModal('CATEGORY')} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
-                </label>
-                <select className={inputClass} value={formData.category} onChange={handleCategoryChange} required>
-                  <option value="">Select Category</option>
-                  {categories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
-                </select>
-              </div>
+<div className="grid grid-cols-1 md:grid-cols-4 gap-6 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+   
+   {/* 🟢 CATEGORY */}
+   <div className="space-y-2">
+    <label className={labelClass}>
+        Category 
+        <button type="button" onClick={() => setShowModal('CATEGORY')} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
+    </label>
+    <select className={inputClass} value={formData.category} onChange={handleCategoryChange} required>
+      <option value="">Select Category</option>
+      {categories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
+    </select>
+  </div>
 
-              {/* 🟢 SUB-CATEGORY */}
-              <div className="space-y-2">
-                <label className={labelClass}>
-                    Sub-Category
-                    <button type="button" onClick={() => { 
-                        if(!formData.category) return alert("Select Category First"); 
-                        setShowModal('SUBCAT'); 
-                    }} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
-                </label>
-                <select className={inputClass} value={formData.subCategory} onChange={(e) => setFormData({ ...formData, subCategory: e.target.value })} disabled={!formData.category}>
-                  <option value="">Select Sub</option>
-                  {availableSubCats.map((sub) => <option key={sub} value={sub}>{sub}</option>)}
-                </select>
-              </div>
+  {/* 🟢 SUB-CATEGORY */}
+  <div className="space-y-2">
+    <label className={labelClass}>
+        Sub-Category
+        <button type="button" onClick={() => { 
+            if(!formData.category) return alert("Select Category First"); 
+            setShowModal('SUBCAT'); 
+        }} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
+    </label>
+    <select className={inputClass} value={formData.subCategory} onChange={(e) => setFormData({ ...formData, subCategory: e.target.value })} disabled={!formData.category}>
+      <option value="">Select Sub</option>
+      {availableSubCats.map((sub) => <option key={sub} value={sub}>{sub}</option>)}
+    </select>
+  </div>
 
-              {/* 🟢 FABRIC */}
-              <div className="space-y-2">
-                <label className={labelClass}>
-                    Fabric
-                    <button type="button" onClick={() => setShowModal('FABRIC')} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
-                </label>
-                <select className={inputClass} value={formData.fabricType} onChange={(e) => setFormData({ ...formData, fabricType: e.target.value })}>
-                  <option value="">Select Fabric</option>
-                  {fabrics.map((f) => <option key={f} value={f}>{f}</option>)}
-                </select>
-              </div>
+  {/* 🟢 FABRIC - UPDATED: SEARCHABLE FROM RAW MATERIALS & REMOVED PLUS ICON */}
+  <div className="space-y-2">
+    <label className={labelClass}>Fabric</label>
+    <div className="relative group">
+      <FiSearch className="absolute left-3 top-3.5 text-slate-400 z-10" size={14} />
+      <input 
+        list="fabric-materials-list"
+        className={`${inputClass} pl-10`} 
+        placeholder="Search Raw Materials..."
+        value={formData.fabricType} 
+        onChange={(e) => setFormData({ ...formData, fabricType: e.target.value })}
+      />
+      <datalist id="fabric-materials-list">
+        {/* Mapping from Raw Materials Name as requested */}
+        {materials.map((m) => (
+          <option key={m._id} value={m.name} />
+        ))}
+      </datalist>
+    </div>
+  </div>
 
-              {/* 🟢 COLOR */}
-              <div className="space-y-2">
-                <label className={labelClass}>
-                    Color
-                    <button type="button" onClick={() => setShowModal('COLOR')} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
-                </label>
-                <select className={inputClass} value={formData.color} onChange={(e) => setFormData({ ...formData, color: e.target.value })}>
-                  <option value="">Select Color</option>
-                  {colors.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-            </div>
+  {/* 🟢 COLOR */}
+  <div className="space-y-2">
+    <label className={labelClass}>
+        Color
+        <button type="button" onClick={() => setShowModal('COLOR')} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
+    </label>
+    <select className={inputClass} value={formData.color} onChange={(e) => setFormData({ ...formData, color: e.target.value })}>
+      <option value="">Select Color</option>
+      {colors.map((c) => <option key={c} value={c}>{c}</option>)}
+    </select>
+  </div>
+</div>
 
             {/* Row 3: Planning Metrics */}
             <div className="grid grid-cols-3 gap-6 bg-blue-50/50 p-4 rounded-xl border border-blue-100">

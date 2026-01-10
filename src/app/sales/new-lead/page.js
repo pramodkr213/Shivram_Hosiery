@@ -48,14 +48,14 @@ export default function NewLeadPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-
+  
     try {
       await api.post('/sales/leads', {
-        ...formData,
-        salesPerson: user.name
+        ...formData, // 🟢 This ensures 'leadType' (Diamond/Gold/Silver) is sent
+        salesPerson: user.name || 'Admin'
       });
       alert("✅ Lead Added Successfully!");
-      router.push('/sales'); // Go back to Sales Hub
+      router.push('/sales');
     } catch (error) {
       alert("Error: " + (error.response?.data?.msg || error.message));
     } finally {

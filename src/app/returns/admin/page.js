@@ -116,18 +116,31 @@ export default function AdminReturnsDashboard() {
                         </tr>
                       </thead>
                       <tbody>
-                        {req.items.map((item, i) => (
-                          <tr key={i} className="border-t border-slate-50">
-                            <td className="py-4 font-bold text-slate-800">{item.productName}</td>
-                            <td className="py-4 text-center"><span className="bg-slate-100 px-3 py-1 rounded-lg font-black">{item.returnQty}</span></td>
-                            <td className="py-4 text-slate-600">{item.reason}</td>
-                            <td className="py-4">
-                              <span className={`text-[10px] font-black uppercase px-2 py-1 rounded ${item.condition === 'Good' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                                {item.condition}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
+                      {req.items.map((item, i) => (
+  <tr key={i} className="border-t border-slate-50">
+    {/* 🛡️ Safe rendering of product names even if data is missing */}
+    <td className="py-4 font-bold text-slate-800">
+      {item.productName || item.product?.name || "Product Data Missing"}
+    </td>
+    <td className="py-4 text-center">
+      <span className="bg-slate-100 px-3 py-1 rounded-lg font-black">
+        {item.returnQty || 0}
+      </span>
+    </td>
+    <td className="py-4 text-slate-600">
+      {item.reason || "No reason provided"}
+    </td>
+    <td className="py-4">
+      <span className={`text-[10px] font-black uppercase px-2 py-1 rounded ${
+        item.condition === 'Good' 
+          ? 'bg-emerald-100 text-emerald-700' 
+          : 'bg-red-100 text-red-700'
+      }`}>
+        {item.condition || "Unknown"}
+      </span>
+    </td>
+  </tr>
+))}
                       </tbody>
                    </table>
                 </div>

@@ -37,7 +37,7 @@ export default function SettingsPage() {
   // 1. INITIAL LOAD
   useEffect(() => {
     fetchUsers();
-    fetchRoles(); // 🟢 Now this will work!
+    fetchRoles(); 
   }, []);
 
   const fetchUsers = async () => {
@@ -52,7 +52,7 @@ export default function SettingsPage() {
       const res = await api.get("/roles");
       setRoles(res.data);
       if (res.data.length > 0 && !selectedRole) {
-        setSelectedRole(res.data[0]); // Auto-select first role
+        setSelectedRole(res.data[0]); 
       }
     } catch (e) { console.error(e); }
   };
@@ -92,13 +92,11 @@ export default function SettingsPage() {
       newPerms = [...currentPerms, moduleKey];
     }
 
-    // Optimistic UI Update
     const updatedRole = { ...selectedRole, permissions: newPerms };
     setSelectedRole(updatedRole);
     setRoles(roles.map((r) => (r._id === selectedRole._id ? updatedRole : r)));
   };
 
-  // 🟢 REAL SAVE FUNCTION
   const saveSettings = async () => {
     setLoading(true);
     try {
@@ -116,15 +114,12 @@ export default function SettingsPage() {
   };
 
   // --- USER ACTIONS ---
-  // 🟢 FIXED HANDLE SAVE USER
   const handleSaveUser = async () => {
     if (!newUser.name || !newUser.email) return alert("Fields required");
 
-    // Get Permissions
     const roleTemplate = roles.find(r => r.name === newUser.role);
     const assignedPermissions = roleTemplate ? roleTemplate.permissions : [];
 
-    // 🟢 Prepare Payload (Without Password initially)
     const payload = { 
         name: newUser.name,
         email: newUser.email,
@@ -132,18 +127,15 @@ export default function SettingsPage() {
         permissions: assignedPermissions
     };
 
-    // 🟢 Only add password if the user actually typed something
     if (newUser.password && newUser.password.trim() !== "") {
         payload.password = newUser.password;
     }
 
     try {
       if (isEditMode) {
-        // Update Existing User
         await api.put(`/auth/users/${editingUserId}`, payload);
         alert("User Updated!");
       } else {
-        // Create New User (Password is mandatory here)
         if (!payload.password) return alert("Password is required for new users");
         await api.post("/auth/register", payload);
         alert("User Created!");
@@ -244,7 +236,31 @@ export default function SettingsPage() {
                 </div>
                 <div className="space-y-6">
                     {SYSTEM_MODULES.map((mod, idx) => {
-                        if (!mod.groupName) return null;
+                        // 🟢 FIX: Handle Standalone Modules (like Dashboard) that have no groupName
+                        if (!mod.groupName) {
+                            const permKey = mod.key || (mod.href === '/' ? 'dashboard' : mod.href.replace('/', ''));
+                            const isEnabled = selectedRole.permissions.includes('all') || selectedRole.permissions.includes(permKey);
+                            
+                            return (
+                                <div key={`standalone-${idx}`} className="bg-white p-4 rounded-xl border border-blue-100 shadow-sm">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <mod.icon className="text-blue-600" />
+                                            <span className="font-bold text-slate-800">{mod.name}</span>
+                                        </div>
+                                        <button 
+                                            onClick={() => togglePermission(permKey)} 
+                                            disabled={selectedRole.name === 'Admin'} 
+                                            className={`w-10 h-6 rounded-full p-1 transition-colors ${isEnabled ? 'bg-blue-600' : 'bg-slate-200'}`}
+                                        >
+                                            <div className={`w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${isEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        }
+
+                        // Original Group Logic
                         return (
                             <div key={idx} className="bg-slate-50/50 rounded-xl p-4 border border-slate-100">
                                 <div className="flex items-center gap-2 mb-3 text-slate-700 font-bold"><mod.icon className="text-slate-400" /><span>{mod.groupName}</span></div>
