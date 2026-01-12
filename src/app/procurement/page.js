@@ -28,7 +28,9 @@ export default function ProcurementPage() {
   // Add these near your other useState declarations
   const [isSubmittingVendor, setIsSubmittingVendor] = useState(false);
   const [isProcessingPurchase, setIsProcessingPurchase] = useState(false);
-
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [selectedItem, setSelectedItem] = useState(null); 
   // --- STATE FOR PENDING REQUESTS ---
   const [pendingTrades, setPendingTrades] = useState([]);
   const [selectedJobId, setSelectedJobId] = useState(null);
@@ -165,43 +167,67 @@ export default function ProcurementPage() {
     // 🟢 Already scrolls to top
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-
+  const handleSelectItem = (item) => {
+    setFormData(prev => ({
+      ...prev,
+      itemId: item._id,          // 🎯 Sets the ID for the backend
+      itemType: activeTab === "RM" ? "Raw Material" : "Finished Good",
+      unitPrice: item.costPrice || item.unitCost || "" // 🎯 Pre-fills price if available
+    }));
+    
+    setSearchQuery(item.name);   // 🎯 Sets the visual name in the box
+    setSearchResults([]);        // 🎯 Closes the result list
+  };
   const handlePurchase = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
+  
+    // 🛡️ GUARD: Prevent 404/Empty ID errors on the 2nd attempt
+    if (!formData.itemId && !selectedJobId) {
+      return alert("Validation Error: Please search and select an item again.");
+    }
+  
     setIsProcessingPurchase(true);
+  
     try {
       if (selectedJobId) {
+        // Trading PO Path
         await api.post("/procurement/create-trading-po", {
           jobId: selectedJobId,
           vendorId: formData.vendor,
           costPerUnit: Number(formData.unitPrice),
         });
-        alert("Trading PO Created! Job Card Updated. 🚀");
-        setSelectedJobId(null);
+        alert("Trading PO Created! 🚀");
       } else {
+        // Standard PO Path
         await api.post("/procurement/purchase", formData);
-        alert("Purchase Successful! Stock Updated.");
+        alert("Purchase Successful! ✅");
       }
-
+  
+      // 🎯 THE RESET: This ensures the 2nd purchase starts from zero
+      setSelectedJobId(null);
+      setSearchQuery("");     // 🟢 Clear the visual text box
+      setSearchResults([]);   // 🟢 Clear the dropdown results
+      setSelectedItem?.(null);// 🟢 Clear the internal object
+  
       setFormData({
         vendor: "",
         itemId: "",
-        itemType: "Raw Material",
+        itemType: activeTab === "RM" ? "Raw Material" : "Finished Good",
         qty: "",
         unitPrice: "",
-        discountPercent: 0, // 🟢 Explicitly reset
-        gstPercent: 18      // 🟢 Explicitly reset
+        discountPercent: 0,
+        gstPercent: 18
       });
-      fetchData();
+  
+      await fetchData(); // Refresh stock from AWS
+  
     } catch (error) {
-      alert(
-        "Error purchasing: " + (error.response?.data?.msg || error.message)
-      );
+      console.error("Critical Purchase Error:", error.response?.data || error.message);
+      alert("Error: " + (error.response?.data?.msg || "Item not found. Please re-select the item."));
     } finally {
-      setIsProcessingPurchase(false); // 🟢 2. Re-enable button
+      setIsProcessingPurchase(false);
     }
   };
-
   const handleAddVendor = async (e) => {
     e.preventDefault();
     setIsSubmittingVendor(true);
@@ -245,7 +271,7 @@ export default function ProcurementPage() {
 
   return (
     <AuthGuard requiredPermission="procurement">
-      <div className="space-y-8 animate-in fade-in">
+      <div className="space-y-8 ml-7 animate-in fade-in">
         {/* 🟢 1. HEADER (STAYS ON TOP) */}
         <div className="border-b border-slate-200 pb-6 flex justify-between items-end">
           <div>
@@ -350,36 +376,53 @@ export default function ProcurementPage() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
-                  Select Item
-                </label>
-                <div className="relative">
-                  <select
-                    className="w-full p-4 border border-slate-200 rounded-xl font-bold text-slate-900 bg-white focus:ring-2 focus:ring-blue-500 outline-none appearance-none"
-                    onChange={(e) =>
-                      setFormData({ ...formData, itemId: e.target.value })
-                    }
-                    value={formData.itemId}
-                    required
-                  >
-                    <option value="">-- Choose Item --</option>
-                    {activeTab === "RM"
-                      ? materials.map((m) => (
-                          <option key={m._id} value={m._id}>
-                            {m.name} (In Stock: {m.stock.current} {m.unit})
-                          </option>
-                        ))
-                      : products.map((p) => (
-                          <option key={p._id} value={p._id}>
-                            {p.name} (Warehouse: {p.stock.warehouse})
-                          </option>
-                        ))}
-                  </select>
-                  <div className="absolute right-4 top-4 text-slate-400 pointer-events-none">
-                    ▼
-                  </div>
-                </div>
+  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
+    Search & Select Item
+  </label>
+  <div className="relative">
+    <input
+      type="text"
+      className="w-full p-4 border border-slate-200 rounded-xl font-bold text-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
+      placeholder={activeTab === "RM" ? "Search Raw Material..." : "Search Finished Good..."}
+      value={searchQuery} 
+      required={!selectedJobId}
+      onChange={(e) => {
+        const val = e.target.value;
+        setSearchQuery(val);
+        // Filter local materials/products based on typing
+        const list = activeTab === "RM" ? materials : products;
+        const filtered = list.filter(i => 
+          i.name.toLowerCase().includes(val.toLowerCase())
+        );
+        setSearchResults(val.length > 0 ? filtered : []);
+        
+        // Reset itemId if user starts typing again to force a re-selection
+        if(formData.itemId) setFormData({ ...formData, itemId: "" });
+      }}
+    />
+    
+    {/* 🎯 The Dropdown Results - Appears only when typing */}
+    {searchResults.length > 0 && (
+      <div className="absolute border-t-0 z-50 w-full mt-1 bg-white border border-slate-200 rounded-b-xl shadow-2xl max-h-60 overflow-y-auto animate-in fade-in zoom-in-95">
+        {searchResults.map((item) => (
+          <div
+            key={item._id}
+            onClick={() => handleSelectItem(item)} 
+            className="p-4 hover:bg-blue-50 cursor-pointer border-b border-slate-50 last:border-0 flex justify-between items-center"
+          >
+            <div>
+              <div className="font-bold text-sm text-slate-700">{item.name}</div>
+              <div className="text-[10px] text-slate-400 font-medium">
+                {activeTab === "RM" ? `Stock: ${item.stock?.current || 0}` : `Warehouse: ${item.stock?.warehouse || 0}`}
               </div>
+            </div>
+            <FiArrowDown className="text-slate-300" size={14} />
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+</div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
