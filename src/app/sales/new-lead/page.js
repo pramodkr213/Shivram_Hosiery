@@ -18,7 +18,6 @@ export default function NewLeadPage() {
     clientName: '',
     contactPerson: '',
     phone: '',
-    location: '',
     productCategory: '',
     selectedItem: '',
     expectedQuantity: '',

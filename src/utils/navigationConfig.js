@@ -6,7 +6,8 @@ import {
   FiHome, FiClipboard, FiTrendingUp,
   FiBarChart2, FiAlertTriangle, FiTarget,
   FiRotateCcw, FiShield,
-  FiPlusCircle 
+  FiPlusCircle,
+  FiBriefcase // 🟢 Added for Customer Master icon
 } from "react-icons/fi";
 import { PiDress } from "react-icons/pi";
 
@@ -22,7 +23,9 @@ export const SYSTEM_MODULES = [
     icon: FiActivity,
     key: "sales", 
     items: [
-      { name: "Clients & Leads", href: "/sales/clients", icon: FiUserCheck },
+      // 🟢 Split Clients & Leads into two separate items
+      { name: "Leads & Enquiries", href: "/sales/leads", icon: FiActivity },
+      { name: "Customer Master", href: "/sales/customers", icon: FiBriefcase },
       { name: "Quotations", href: "/sales/quotes", icon: FiFileText },
       { name: "Sales Orders", href: "/sales/orders", icon: FiShoppingCart },
       { name: "Dispatch", href: "/dispatch", icon: FiTruck },
@@ -38,8 +41,9 @@ export const SYSTEM_MODULES = [
       { name: "Product Master", href: "/products", icon: FiLayers },
       { name: "Sampling & R&D", href: "/sampling", icon: PiDress },
       { name: "Inventory", href: "/inventory", icon: FiBox },
-      { name: "Surplus Tracker", href: "/surplus", icon: FiPlusCircle }, 
-      { name: "Loose Stock Ledger", href: "/loose-ledger", icon: FiBarChart2 }, // 🟢 Added Loose Piece Tracking here
+      // { name: "Surplus Tracker", href: "/surplus", icon: FiPlusCircle }, 
+      { name: "Loose Stock Ledger", href: "/loose-ledger", icon: FiBarChart2 },
+      { name: "Finished Goods Stock", href: "/finished-goods", icon: FiPlusCircle },
     ]
   },
   {

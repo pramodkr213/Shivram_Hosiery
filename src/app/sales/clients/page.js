@@ -111,18 +111,11 @@ const HistoryModal = ({ isOpen, onClose, client }) => {
 // ACTIVITY MODAL
 const ActivityModal = ({ isOpen, onClose, client, onSuccess }) => {
   // 🟢 Update your formData state (around line 20)
-const [formData, setFormData] = useState({
-  clientName: '',
-  contactPerson: '',
-  phone: '',
-  location: '',
-  leadType: 'Silver', // 🟢 Added: Matches your Diamond/Gold/Silver Enum
-  productCategory: '',
-  selectedItem: '',
-  expectedQuantity: '',
-  offerRate: '',
-  status: 'New'
-});
+  const [formData, setFormData] = useState({
+    type: "Call", // 🟢 Added
+    remark: "", // 🟢 Added
+    status: "Interested",
+  });
   useEffect(() => {
     if (client)
       setFormData((prev) => ({
@@ -135,7 +128,10 @@ const [formData, setFormData] = useState({
     try {
       await api.put(`/sales/clients/${client._id}`, {
         status: formData.status,
-        lastActivity: { type: formData.type, remark: formData.remark },
+        lastActivity: {
+          type: formData.type || "Call",
+          remark: formData.remark || "Status Updated",
+        },
       });
       alert(`✅ Status Updated`);
       onSuccess();
@@ -236,6 +232,7 @@ const [formData, setFormData] = useState({
 export default function ClientsPage() {
   const router = useRouter();
   const [view, setView] = useState("list");
+  const [activeTab, setActiveTab] = useState("leads");
 
   // Data State
   const [clients, setClients] = useState([]);
@@ -261,6 +258,7 @@ export default function ClientsPage() {
   const [isEditMode, setIsEditMode] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
+  // --- ADD THIS BACK ---
   const [formData, setFormData] = useState({
     name: "",
     gstNumber: "",
@@ -268,13 +266,47 @@ export default function ClientsPage() {
     billToAddress: "",
     contactPerson: "",
     contactNumber: "",
-    billingContact: "", // 🟢 Added for uniqueness validation
+    billingContact: "",
     email: "",
     paymentTerms: "30 Days",
     salesPerson: "",
-    leadType: "Medium",
+    leadType: "Gold",
     interestedProducts: [],
   });
+  const addProductRow = () => {
+    setFormData(prev => ({
+      ...prev,
+      interestedProducts: [
+        ...(prev.interestedProducts || []),
+        { productName: "", category: "", subCategory: "", fabric: "", color: "", expectedQty: "", targetRate: "" }
+      ]
+    }));
+  };
+  
+  const removeProductRow = (index) => {
+    setFormData(prev => ({
+      ...prev,
+      interestedProducts: prev.interestedProducts.filter((_, i) => i !== index)
+    }));
+  };
+  
+  const handleProductChange = (index, field, value) => {
+    const updated = [...(formData.interestedProducts || [])];
+    updated[index][field] = value;
+  
+    // Auto-fill logic from master products
+    if (field === "productName") {
+      const matched = masterProducts.find((p) => p.name === value);
+      if (matched) {
+        updated[index]["category"] = matched.category || "";
+        updated[index]["subCategory"] = matched.subCategory || "";
+        updated[index]["fabric"] = matched.fabricType || "";
+        updated[index]["color"] = matched.color || "";
+        updated[index]["targetRate"] = matched.sellingPrice || "";
+      }
+    }
+    setFormData({ ...formData, interestedProducts: updated });
+  };
 
   const observer = useRef();
   const lastClientRef = useCallback(
@@ -382,7 +414,6 @@ export default function ClientsPage() {
       paymentTerms: client.paymentTerms || "30 Days",
       salesPerson: client.salesPerson || "",
       leadType: client.leadType || "Medium",
-      interestedProducts: client.interestedProducts || [],
     });
     setIsEditMode(true);
     setEditingId(client._id);
@@ -458,10 +489,12 @@ export default function ClientsPage() {
   };
 
   const resetForm = () => {
+    // Determine the default sales person based on user role
     const defaultSalesPerson =
       currentUser?.role === "Admin" || currentUser?.role === "Manager"
         ? ""
         : currentUser?.name;
+
     setFormData({
       name: "",
       gstNumber: "",
@@ -474,54 +507,22 @@ export default function ClientsPage() {
       paymentTerms: "30 Days",
       salesPerson: defaultSalesPerson,
       leadType: "Gold",
-      interestedProducts: [],
+      // Set status based on which tab is currently active
+      status: activeTab === "customers" ? "Customer" : "Interested",
     });
+    
     setIsEditMode(false);
     setEditingId(null);
   };
-
   const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
 
-  const addProductRow = () => {
-    setFormData({
-      ...formData,
-      interestedProducts: [
-        ...formData.interestedProducts,
-        {
-          productName: "",
-          category: "",
-          subCategory: "",
-          fabric: "",
-          color: "",
-          expectedQty: "",
-          targetRate: "",
-        },
-      ],
-    });
-  };
+  // 🟢 1. ADD ROW
+  
 
-  const removeProductRow = (index) => {
-    const updated = formData.interestedProducts.filter((_, i) => i !== index);
-    setFormData({ ...formData, interestedProducts: updated });
-  };
+  
 
-  const handleProductChange = (index, field, value) => {
-    const updated = [...formData.interestedProducts];
-    updated[index][field] = value;
-    if (field === "productName") {
-      const matchedProduct = masterProducts.find((p) => p.name === value);
-      if (matchedProduct) {
-        updated[index]["category"] = matchedProduct.category || "";
-        updated[index]["subCategory"] = matchedProduct.subCategory || "";
-        updated[index]["fabric"] = matchedProduct.fabricType || "";
-        updated[index]["color"] = matchedProduct.color || "";
-        updated[index]["targetRate"] = matchedProduct.sellingPrice || "";
-      }
-    }
-    if (field === "category") updated[index]["subCategory"] = "";
-    setFormData({ ...formData, interestedProducts: updated });
-  };
+  
 
   const isSalesPersonLocked =
     currentUser &&
@@ -531,13 +532,40 @@ export default function ClientsPage() {
   return (
     <AuthGuard requiredPermission="sales_clients">
       <div className="space-y-6 ml-6 animate-in fade-in duration-500">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+        {/* --- TAB NAVIGATION --- */}
+        <div className="flex border-b border-slate-200 -mt-2">
+          <button
+            onClick={() => setActiveTab("leads")}
+            className={`px-8 py-3 text-sm font-bold transition-all flex items-center gap-2 ${
+              activeTab === "leads"
+                ? "border-b-2 border-blue-600 text-blue-600 bg-blue-50/50"
+                : "text-slate-400 hover:text-slate-600"
+            }`}
+          >
+            <FiActivity /> Leads & Enquiries
+          </button>
+          <button
+            onClick={() => setActiveTab("customers")}
+            className={`px-8 py-3 text-sm font-bold transition-all flex items-center gap-2 ${
+              activeTab === "customers"
+                ? "border-b-2 border-purple-600 text-purple-600 bg-purple-50/50"
+                : "text-slate-400 hover:text-slate-600"
+            }`}
+          >
+            <FiBriefcase /> Customer Master
+          </button>
+        </div>
+
+        {/* --- DYNAMIC HEADER --- */}
+        <div className="flex items-center justify-between py-2">
           <div>
             <h1 className="text-2xl font-extrabold text-slate-900">
-              Client Master
+              {activeTab === "leads" ? "Lead Management" : "Customer Database"}
             </h1>
             <p className="text-slate-500 text-sm">
-              Manage customer details and statuses.
+              {activeTab === "leads"
+                ? "Track potential deals and interested clients."
+                : "Manage verified customers and active accounts."}
             </p>
           </div>
           {view === "list" && (
@@ -546,9 +574,14 @@ export default function ClientsPage() {
                 resetForm();
                 setView("add");
               }}
-              className="px-4 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 flex items-center gap-2 shadow-lg"
+              className={`px-5 py-2.5 text-white font-bold rounded-xl flex items-center gap-2 shadow-lg transition-all transform active:scale-95 ${
+                activeTab === "leads"
+                  ? "bg-blue-600 hover:bg-blue-700"
+                  : "bg-purple-600 hover:bg-purple-700"
+              }`}
             >
-              <FiPlus /> Add Leads
+              <FiPlus />{" "}
+              {activeTab === "leads" ? "Add New Lead" : "Add New Customer"}
             </button>
           )}
         </div>
@@ -571,6 +604,7 @@ export default function ClientsPage() {
                   <tr>
                     <th className="p-4">Customer Name</th>
                     <th className="p-4">Contact</th>
+                    <th className="p-4">Interested Items</th>
                     <th className="p-4">Status</th>
                     <th className="p-4">Sales Person</th>
                     <th className="p-4 text-right">Action</th>
@@ -578,103 +612,158 @@ export default function ClientsPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {loading
-                    ? [...Array(8)].map((_, i) => <ClientSkeleton key={i} />)
-                    : clients.map((client, index) => {
-                        const isLast = clients.length === index + 1;
-                        return (
-                          <tr
-                            key={client._id}
-                            ref={isLast ? lastClientRef : null}
-                            className="hover:bg-slate-50 transition-colors"
-                          >
-                            <td className="p-4 font-bold text-slate-800">
-                              {client.name}
-                              <span
-                                className={`ml-2 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold border ${
-                                  client.leadType === "Diamond"
-                                    ? "bg-cyan-50 text-cyan-600 border-cyan-100"
-                                    : client.leadType === "Gold"
-                                    ? "bg-amber-50 text-amber-600 border-amber-100"
-                                    : "bg-slate-50 text-slate-500 border-slate-200"
-                                }`}
-                              >
-                                {client.leadType === "Diamond"
-                                  ? "💎 Diamond"
-                                  : client.leadType === "Gold"
-                                  ? "✨ Gold"
-                                  : "🥈 Silver"}
-                              </span>
-                              {currentUser?.role === "Admin" && (
-                                <button
-                                  onClick={() => startEdit(client)}
-                                  className="ml-2 text-slate-300 hover:text-blue-600"
-                                  title="Edit Master"
-                                >
-                                  <FiEdit3 size={16} />
-                                </button>
-                              )}
-                            </td>
-                            <td className="p-4">
-                              <div className="text-slate-900 font-medium">
-                                {client.contactPerson}
-                              </div>
-                              <div className="text-xs text-slate-500">
-                                {client.contactNumber}
-                              </div>
-                            </td>
-                            <td className="p-4">
-                              <div className="flex items-center gap-2">
+                    ? /* 1. Show Skeletons during initial load */
+                      [...Array(8)].map((_, i) => <ClientSkeleton key={i} />)
+                    : /* 2. Filter and Map the client list */
+                      clients
+                        .filter((client) => {
+                          const isConverted =
+                            client.status === "Customer" ||
+                            client.status === "Order Won";
+                          return activeTab === "customers"
+                            ? isConverted
+                            : !isConverted;
+                        })
+                        .map((client, index, filteredArray) => {
+                          const isLast = filteredArray.length === index + 1;
+                          return (
+                            <tr
+                              key={client._id}
+                              ref={isLast ? lastClientRef : null}
+                              className="hover:bg-slate-50 transition-colors"
+                            >
+                              {/* 1. Customer Name Cell */}
+                              <td className="p-4 font-bold text-slate-800">
+                                {client.name}
                                 <span
-                                  className={`px-2 py-1 text-xs font-bold rounded border ${
-                                    client.status === "Customer"
-                                      ? "bg-purple-100 text-purple-700 border-purple-200"
-                                      : client.status === "Order Won"
-                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                      : "bg-blue-50 text-blue-700 border-blue-200"
+                                  className={`ml-2 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold border ${
+                                    client.leadType === "Diamond"
+                                      ? "bg-cyan-50 text-cyan-600 border-cyan-100"
+                                      : client.leadType === "Gold"
+                                      ? "bg-amber-50 text-amber-600 border-amber-100"
+                                      : "bg-slate-50 text-slate-500 border-slate-200"
                                   }`}
                                 >
-                                  {client.status || "Active"}
+                                  {client.leadType === "Diamond"
+                                    ? "💎 Diamond"
+                                    : client.leadType === "Gold"
+                                    ? "✨ Gold"
+                                    : "🥈 Silver"}
                                 </span>
-                                <button
-                                  onClick={() => setHistoryClient(client)}
-                                  className="text-slate-400 hover:text-slate-800"
-                                >
-                                  <FiClock size={16} />
-                                </button>
-                              </div>
-                            </td>
-                            <td className="p-4 text-xs font-bold text-slate-600">
-                              <div className="flex items-center gap-1">
-                                <FiUser /> {client.salesPerson}
-                              </div>
-                            </td>
-                            <td className="p-4 text-right">
-                              <div className="flex items-center justify-end gap-2">
-                                <button
-                                  onClick={() => setSelectedClient(client)}
-                                  className="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-800 hover:text-white px-3 py-1.5 rounded-lg transition-all flex items-center gap-1"
-                                >
-                                  <FiActivity /> Update
-                                </button>
-                                <Link
-                                  href={`/sales/quotes/new?clientId=${client._id}`}
-                                  className="text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1"
-                                >
-                                  <FiPlus /> Quote
-                                </Link>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                                {currentUser?.role === "Admin" && (
+                                  <button
+                                    onClick={() => startEdit(client)}
+                                    className="ml-2 text-slate-300 hover:text-blue-600"
+                                    title="Edit Master"
+                                  >
+                                    <FiEdit3 size={16} />
+                                  </button>
+                                )}
+                              </td>
+
+                              {/* 2. Contact Details Cell */}
+                              <td className="p-4">
+                                <div className="text-slate-900 font-medium">
+                                  {client.contactPerson}
+                                </div>
+                                <div className="text-xs text-slate-500">
+                                  {client.contactNumber}
+                                </div>
+                              </td>
+
+                              {/* 3. Interested Products Column */}
+                              <td className="p-4">
+                                <div className="flex flex-wrap gap-1 max-w-[240px]">
+                                  {client.interestedProducts?.length > 0 ? (
+                                    client.interestedProducts.map((p, i) => (
+                                      <div
+                                        key={i}
+                                        className="flex items-center gap-1 px-2 py-0.5 bg-blue-50 border border-blue-100 rounded text-[10px] font-bold text-blue-700 shadow-sm"
+                                      >
+                                        <FiBox
+                                          size={10}
+                                          className="text-blue-400"
+                                        />
+                                        {p.productName}
+                                        <span className="ml-1 text-slate-400">
+                                          ({p.expectedQty || 0})
+                                        </span>
+                                      </div>
+                                    ))
+                                  ) : (
+                                    <span className="text-slate-300 text-[10px] italic">
+                                      No Requirements
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+
+                              {/* 4. Status Cell */}
+                              <td className="p-4">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`px-2 py-1 text-xs font-bold rounded border ${
+                                      client.status === "Customer"
+                                        ? "bg-purple-100 text-purple-700 border-purple-200"
+                                        : client.status === "Order Won"
+                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                        : "bg-blue-50 text-blue-700 border-blue-200"
+                                    }`}
+                                  >
+                                    {client.status || "Active"}
+                                  </span>
+                                  <button
+                                    onClick={() => setHistoryClient(client)}
+                                    className="text-slate-400 hover:text-slate-800"
+                                  >
+                                    <FiClock size={16} />
+                                  </button>
+                                </div>
+                              </td>
+
+                              {/* 5. Sales Person Cell */}
+                              <td className="p-4 text-xs font-bold text-slate-600">
+                                <div className="flex items-center gap-1">
+                                  <FiUser /> {client.salesPerson}
+                                </div>
+                              </td>
+
+                              {/* 6. Action Cell */}
+                              <td className="p-4 text-right">
+                                <div className="flex items-center justify-end gap-2">
+                                  <button
+                                    onClick={() => setSelectedClient(client)}
+                                    className="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-800 hover:text-white px-3 py-1.5 rounded-lg transition-all flex items-center gap-1"
+                                  >
+                                    <FiActivity /> Update
+                                  </button>
+                                  <Link
+                                    href={`/sales/quotes/new?clientId=${client._id}`}
+                                    className="text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1"
+                                  >
+                                    <FiPlus /> Quote
+                                  </Link>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                  {/* 🟢 Corrected: loadingMore moved inside tbody */}
                   {loadingMore && <ClientSkeleton />}
                 </tbody>
               </table>
-              {!loading && clients.length === 0 && (
-                <div className="p-12 text-center text-slate-400 font-medium">
-                  No clients found.
-                </div>
-              )}
+
+              {/* 🟢 Corrected: Filter-aware empty state */}
+              {!loading &&
+                clients.filter((c) => {
+                  const isConverted =
+                    c.status === "Customer" || c.status === "Order Won";
+                  return activeTab === "customers" ? isConverted : !isConverted;
+                }).length === 0 && (
+                  <div className="p-12 text-center text-slate-400 font-medium bg-slate-50/50 rounded-b-xl border-t border-slate-100">
+                    No {activeTab} records found.
+                  </div>
+                )}
             </div>
           </div>
         )}
@@ -682,457 +771,409 @@ export default function ClientsPage() {
         {view === "add" && (
           <div className="max-w-4xl mx-auto pb-10">
             <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-                  <FiUser className="text-blue-500" />{" "}
-                  {isEditMode ? "Edit Client" : "Client Details"}
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="col-span-2">
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Company Name
-                    </label>
-                    <input
-                      type="text"
-                      name="name"
-                      value={formData.name || ""}
-                      required
-                      onChange={handleChange}
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
-                    />
-                  </div>
-                  {/* GST Number Input */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      GST Number
-                    </label>
-                    <input
-                      type="text"
-                      name="gstNumber"
-                      value={formData.gstNumber || ""}
-                      maxLength={15}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          gstNumber: e.target.value.toUpperCase(),
-                        })
-                      }
-                      placeholder="22AAAAA0000A1Z5"
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none uppercase"
-                    />
-                  </div>
+  <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+    <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
+      <FiUser className="text-blue-500" />{" "}
+      {isEditMode ? "Edit Client" : "Client Details"}
+    </h3>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Common Header Info */}
+      <div className="col-span-2">
+        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+          Company Name
+        </label>
+        <input
+          type="text"
+          name="name"
+          value={formData.name || ""}
+          required
+          onChange={handleChange}
+          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
+        />
+      </div>
 
-                  {/* Primary Phone Input */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Primary Phone (10 Digits)
-                    </label>
-                    <input
-                      type="text"
-                      name="contactNumber"
-                      value={formData.contactNumber || ""}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, "");
-                        if (val.length <= 10)
-                          setFormData({ ...formData, contactNumber: val });
-                      }}
-                      required
-                      maxLength={10}
-                      placeholder="9876543210"
-                      className={`w-full p-3 bg-slate-50 border rounded-xl font-medium outline-none ${
-                        formData.contactNumber?.length > 0 &&
-                        formData.contactNumber?.length < 10
-                          ? "border-red-300 bg-red-50"
-                          : "border-slate-200"
-                      }`}
-                    />
-                  </div>
+      <div>
+        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+          GST Number
+        </label>
+        <input
+          type="text"
+          name="gstNumber"
+          value={formData.gstNumber || ""}
+          maxLength={15}
+          onChange={(e) =>
+            setFormData({
+              ...formData,
+              gstNumber: e.target.value.toUpperCase(),
+            })
+          }
+          placeholder="22AAAAA0000A1Z5"
+          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none uppercase"
+        />
+      </div>
 
-                  <div>
-  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Lead Tier (Priority)</label>
-  <select 
-    name="leadType"
-    value={formData.leadType}
-    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-blue-500/20 outline-none"
-    onChange={handleChange}
-  >
-    <option value="Diamond">💎 Diamond (High Priority)</option>
-    <option value="Gold">✨ Gold (Medium Priority)</option>
-    <option value="Silver">🥈 Silver (Standard)</option>
-  </select>
-</div>
+      <div>
+        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+          Primary Phone
+        </label>
+        <input
+          type="text"
+          name="contactNumber"
+          value={formData.contactNumber || ""}
+          onChange={(e) => {
+            const val = e.target.value.replace(/\D/g, "");
+            if (val.length <= 10)
+              setFormData({ ...formData, contactNumber: val });
+          }}
+          required
+          maxLength={10}
+          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+        />
+      </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Email
-                    </label>
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email || ""}
-                      onChange={handleChange}
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                    />
-                  </div>
+      {/* 🟢 UPDATED: Lead Tier is now hidden ONLY when activeTab is 'leads' */}
+      {activeTab !== "leads" && (
+        <div>
+          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+            Lead Tier (Priority)
+          </label>
+          <select
+            name="leadType"
+            value={formData.leadType}
+            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
+            onChange={handleChange}
+          >
+            <option value="Diamond">💎 Diamond (High Priority)</option>
+            <option value="Gold">✨ Gold (Medium Priority)</option>
+            <option value="Silver">🥈 Silver (Standard)</option>
+          </select>
+        </div>
+      )}
+
+      <div>
+        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+          Email
+        </label>
+        <input
+          type="email"
+          name="email"
+          value={formData.email || ""}
+          onChange={handleChange}
+          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+        />
+      </div>
+
+      {/* 🟢 NEW: Sales Rep Field (Only for Leads) */}
+      {activeTab === "leads" && (
+        <div className="col-span-2">
+          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+            Assigned Sales Rep
+          </label>
+          <select
+            name="salesPerson"
+            value={formData.salesPerson}
+            onChange={handleChange}
+            disabled={isSalesPersonLocked}
+            className="w-full p-3 bg-blue-50 border border-blue-200 rounded-xl font-bold text-blue-700 outline-none"
+          >
+            <option value="">Select Sales Person</option>
+            {usersList.map((u) => (
+              <option key={u._id} value={u.name}>
+                {u.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+    </div>
+
+    {/* 🟢 NEW: Commercials & Location Section (Only for Customers) */}
+    {activeTab === "customers" && (
+      <div className="mt-6 pt-6 border-t border-slate-100">
+        <h4 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+          <FiMapPin className="text-purple-500" /> Commercials & Location
+        </h4>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              Billing Address
+            </label>
+            <textarea
+              name="billToAddress"
+              value={formData.billToAddress || ""}
+              onChange={handleChange}
+              rows="2"
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+              placeholder="Full Billing Address..."
+            />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              Shipping Address
+            </label>
+            <textarea
+              name="address"
+              value={formData.address || ""}
+              onChange={handleChange}
+              rows="2"
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+              placeholder="Shipping Location..."
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              Contact Person
+            </label>
+            <input
+              type="text"
+              name="contactPerson"
+              value={formData.contactPerson || ""}
+              onChange={handleChange}
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              Billing Phone (Different from Primary)
+            </label>
+            <input
+              type="text"
+              name="billingContact"
+              value={formData.billingContact || ""}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  billingContact: e.target.value.replace(/\D/g, ""),
+                })
+              }
+              maxLength={10}
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+            />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              Payment Terms
+            </label>
+            <select
+              name="paymentTerms"
+              value={formData.paymentTerms}
+              onChange={handleChange}
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
+            >
+              <option>Advance</option>
+              <option>7 Days</option>
+              <option>15 Days</option>
+              <option>30 Days</option>
+              <option>45 Days</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+
+  {/* 🟢 NEW: Conditional Interested Products Card (Only for Leads) */}
+  {activeTab === "leads" && (
+    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mt-6">
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="font-bold text-slate-800 flex items-center gap-2">
+          <div className="p-2 bg-purple-50 text-purple-600 rounded-lg">
+            <FiBox />
+          </div>
+          Interested Products
+        </h3>
+        <button
+          type="button"
+          onClick={addProductRow}
+          className="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 flex items-center gap-1"
+        >
+          <FiPlus /> Add Item
+        </button>
+      </div>
+
+      {formData.interestedProducts?.length === 0 && (
+        <div className="text-sm text-slate-400 text-center py-4 border-2 border-dashed border-slate-100 rounded-xl">
+          No products added yet. Click "Add Item" to define requirements.
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {formData.interestedProducts?.map((item, index) => {
+          const selectedCatObj = categories.find((c) => c.name === item.category);
+          const subCats = selectedCatObj ? selectedCatObj.subCategories : [];
+          return (
+            <div
+              key={index}
+              className="p-4 bg-slate-50 border border-slate-200 rounded-xl relative"
+            >
+              <button
+                type="button"
+                onClick={() => removeProductRow(index)}
+                className="absolute top-2 right-2 text-slate-400 hover:text-red-500"
+              >
+                <FiTrash2 />
+              </button>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                <div className="col-span-3">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">
+                    Product Name
+                  </label>
+                  <input
+                    list={`products-list-${index}`}
+                    className="w-full p-2 rounded-lg border border-slate-300 text-sm font-bold"
+                    value={item.productName || ""}
+                    onChange={(e) =>
+                      handleProductChange(index, "productName", e.target.value)
+                    }
+                    placeholder="Type to search..."
+                  />
+                  <datalist id={`products-list-${index}`}>
+                    {masterProducts.map((p) => (
+                      <option key={p._id} value={p.name}>
+                        {p.sku}
+                      </option>
+                    ))}
+                  </datalist>
                 </div>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                    <div className="p-2 bg-purple-50 text-purple-600 rounded-lg">
-                      <FiBox />
-                    </div>
-                    Interested Products
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={addProductRow}
-                    className="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 flex items-center gap-1"
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">
+                    Category
+                  </label>
+                  <select
+                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                    value={item.category || ""}
+                    onChange={(e) =>
+                      handleProductChange(index, "category", e.target.value)
+                    }
                   >
-                    <FiPlus /> Add Item
-                  </button>
+                    <option value="">Select</option>
+                    {categories.map((c) => (
+                      <option key={c._id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-
-                {formData.interestedProducts?.length === 0 && (
-                  <div className="text-sm text-slate-400 text-center py-4 border-2 border-dashed border-slate-100 rounded-xl">
-                    No products added yet. Click "Add Item" to define
-                    requirements.
-                  </div>
-                )}
-
-                <div className="space-y-3">
-                  {formData.interestedProducts?.map((item, index) => {
-                    const selectedCatObj = categories.find(
-                      (c) => c.name === item.category
-                    );
-                    const subCats = selectedCatObj
-                      ? selectedCatObj.subCategories
-                      : [];
-                    return (
-                      <div
-                        key={index}
-                        className="p-4 bg-slate-50 border border-slate-200 rounded-xl relative"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => removeProductRow(index)}
-                          className="absolute top-2 right-2 text-slate-400 hover:text-red-500"
-                        >
-                          <FiTrash2 />
-                        </button>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
-                          <div className="col-span-3">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase">
-                              Product Name
-                            </label>
-                            <input
-                              list={`products-list-${index}`}
-                              className="w-full p-2 rounded-lg border border-slate-300 text-sm font-bold"
-                              value={item.productName || ""}
-                              onChange={(e) =>
-                                handleProductChange(
-                                  index,
-                                  "productName",
-                                  e.target.value
-                                )
-                              }
-                              placeholder="Type to search or add new..."
-                            />
-                            <datalist id={`products-list-${index}`}>
-                              {masterProducts.map((p) => (
-                                <option key={p._id} value={p.name}>
-                                  {p.sku}
-                                </option>
-                              ))}
-                            </datalist>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-400 uppercase">
-                              Category
-                            </label>
-                            <select
-                              className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                              value={item.category || ""}
-                              onChange={(e) =>
-                                handleProductChange(
-                                  index,
-                                  "category",
-                                  e.target.value
-                                )
-                              }
-                            >
-                              <option value="">Select</option>
-                              {categories.map((c) => (
-                                <option key={c._id} value={c.name}>
-                                  {c.name}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-400 uppercase">
-                              Sub-Cat
-                            </label>
-                            <select
-                              className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                              value={item.subCategory || ""}
-                              onChange={(e) =>
-                                handleProductChange(
-                                  index,
-                                  "subCategory",
-                                  e.target.value
-                                )
-                              }
-                              disabled={!item.category}
-                            >
-                              <option value="">Select</option>
-                              {subCats.map((s) => (
-                                <option key={s} value={s}>
-                                  {s}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-400 uppercase">
-                              Fabric
-                            </label>
-                            <select
-                              className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                              value={item.fabric || ""}
-                              onChange={(e) =>
-                                handleProductChange(
-                                  index,
-                                  "fabric",
-                                  e.target.value
-                                )
-                              }
-                            >
-                              <option value="">Select</option>
-                              {fabrics.map((f) => (
-                                <option key={f} value={f}>
-                                  {f}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-3 gap-3">
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-400 uppercase">
-                              Color
-                            </label>
-                            <select
-                              className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                              value={item.color || ""}
-                              onChange={(e) =>
-                                handleProductChange(
-                                  index,
-                                  "color",
-                                  e.target.value
-                                )
-                              }
-                            >
-                              <option value="">Select</option>
-                              {colors.map((c) => (
-                                <option key={c} value={c}>
-                                  {c}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-400 uppercase">
-                              Qty
-                            </label>
-                            <input
-                              type="text"
-                              className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                              value={item.expectedQty || ""}
-                              onChange={(e) =>
-                                handleProductChange(
-                                  index,
-                                  "expectedQty",
-                                  e.target.value
-                                )
-                              }
-                            />
-                          </div>
-                          <div>
-                            <label className="text-[10px] font-bold text-slate-400 uppercase">
-                              Rate (₹)
-                            </label>
-                            <input
-                              type="text"
-                              className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                              value={item.targetRate || ""}
-                              onChange={(e) =>
-                                handleProductChange(
-                                  index,
-                                  "targetRate",
-                                  e.target.value
-                                )
-                              }
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">
+                    Sub-Cat
+                  </label>
+                  <select
+                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                    value={item.subCategory || ""}
+                    onChange={(e) =>
+                      handleProductChange(index, "subCategory", e.target.value)
+                    }
+                    disabled={!item.category}
+                  >
+                    <option value="">Select</option>
+                    {subCats.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">
+                    Fabric
+                  </label>
+                  <select
+                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                    value={item.fabric || ""}
+                    onChange={(e) =>
+                      handleProductChange(index, "fabric", e.target.value)
+                    }
+                  >
+                    <option value="">Select</option>
+                    {fabrics.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-                  <FiCreditCard className="text-emerald-500" /> Commercials &
-                  Location
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Billing Address
-                    </label>
-                    <textarea
-                      name="billToAddress"
-                      value={formData.billToAddress || ""}
-                      onChange={handleChange}
-                      rows="2"
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                    ></textarea>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Shipping Address
-                    </label>
-                    <textarea
-                      name="address"
-                      value={formData.address || ""}
-                      onChange={handleChange}
-                      rows="2"
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                    ></textarea>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Contact Person
-                    </label>
-                    <input
-                      type="text"
-                      name="contactPerson"
-                      value={formData.contactPerson || ""}
-                      onChange={handleChange}
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Billing Phone (Must be different)
-                    </label>
-                    <input
-                      type="text"
-                      name="billingContact"
-                      value={formData.billingContact || ""}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, "");
-                        if (val.length <= 10)
-                          setFormData({ ...formData, billingContact: val });
-                      }}
-                      required
-                      maxLength={10}
-                      placeholder="0987654321"
-                      className={`w-full p-3 bg-slate-50 border rounded-xl font-medium outline-none ${
-                        formData.billingContact === formData.contactNumber &&
-                        formData.billingContact?.length > 0
-                          ? "border-red-500 bg-red-50"
-                          : "border-slate-200"
-                      }`}
-                    />
-                    {formData.billingContact === formData.contactNumber &&
-                      formData.billingContact?.length > 0 && (
-                        <p className="text-[10px] text-red-500 font-bold mt-1 uppercase">
-                          Cannot be same as Primary Phone
-                        </p>
-                      )}
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                      Payment Terms
-                    </label>
-                    <select
-                      name="paymentTerms"
-                      value={formData.paymentTerms || "Advance"}
-                      onChange={handleChange}
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                    >
-                      <option value="Advance">Advance</option>
-                      <option value="15 Days">15 Days</option>
-                      <option value="30 Days">30 Days</option>
-                      <option value="45 Days">45 Days</option>
-                      <option value="60 Days">60 Days</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1 flex items-center gap-1">
-                      <FiBriefcase /> Sales Rep
-                    </label>
-                    {isSalesPersonLocked ? (
-                      <div className="relative">
-                        <input
-                          type="text"
-                          value={formData.salesPerson || ""}
-                          disabled
-                          className="w-full p-3 bg-slate-100 border border-slate-200 rounded-xl font-bold text-slate-500 cursor-not-allowed"
-                        />
-                        <span className="absolute right-3 top-3 text-[10px] text-slate-400 font-bold uppercase">
-                          Locked
-                        </span>
-                      </div>
-                    ) : (
-                      <select
-                        name="salesPerson"
-                        value={formData.salesPerson || ""}
-                        onChange={handleChange}
-                        className="w-full p-3 bg-white border border-blue-200 text-blue-700 rounded-xl font-bold outline-none"
-                      >
-                        <option value="">-- Assign --</option>
-                        {usersList.map((u) => (
-                          <option key={u._id} value={u.name}>
-                            {u.name} ({u.role})
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">
+                    Color
+                  </label>
+                  <select
+                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                    value={item.color || ""}
+                    onChange={(e) =>
+                      handleProductChange(index, "color", e.target.value)
+                    }
+                  >
+                    <option value="">Select</option>
+                    {colors.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">
+                    Qty
+                  </label>
+                  <input
+                    type="text"
+                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                    value={item.expectedQty || ""}
+                    onChange={(e) =>
+                      handleProductChange(index, "expectedQty", e.target.value)
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">
+                    Rate (₹)
+                  </label>
+                  <input
+                    type="text"
+                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                    value={item.targetRate || ""}
+                    onChange={(e) =>
+                      handleProductChange(index, "targetRate", e.target.value)
+                    }
+                  />
                 </div>
               </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  )}
 
-              <div className="flex gap-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setView("list");
-                    resetForm();
-                  }}
-                  className="flex-1 py-4 bg-white text-slate-600 font-bold rounded-xl border border-slate-200 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-1 py-4 bg-slate-900 text-white font-bold rounded-xl shadow-lg hover:bg-black flex justify-center items-center gap-2"
-                >
-                  {loading ? (
-                    "Saving..."
-                  ) : (
-                    <>
-                      <FiSave /> {isEditMode ? "Update" : "Save"}
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
+  <div className="flex gap-4">
+    <button
+      type="button"
+      onClick={() => {
+        setView("list");
+        resetForm();
+      }}
+      className="flex-1 py-4 bg-white text-slate-600 font-bold rounded-xl border border-slate-200 hover:bg-slate-50"
+    >
+      Cancel
+    </button>
+    <button
+      type="submit"
+      disabled={loading}
+      className="flex-1 py-4 bg-slate-900 text-white font-bold rounded-xl shadow-lg hover:bg-black flex justify-center items-center gap-2"
+    >
+      {loading ? (
+        "Saving..."
+      ) : (
+        <>
+          <FiSave /> {isEditMode ? "Update" : "Save"}
+        </>
+      )}
+    </button>
+  </div>
+</form>
           </div>
         )}
         <ActivityModal

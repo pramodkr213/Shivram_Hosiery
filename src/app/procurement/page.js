@@ -34,7 +34,7 @@ export default function ProcurementPage() {
   // --- STATE FOR PENDING REQUESTS ---
   const [pendingTrades, setPendingTrades] = useState([]);
   const [selectedJobId, setSelectedJobId] = useState(null);
-
+  const [searchingIndex, setSearchingIndex] = useState(null); // 🟢 FIX: This solves your ReferenceError
   // 🟢 UPDATED STATE FOR NEW FIELDS
   const [newVendor, setNewVendor] = useState({
     name: "",
@@ -46,15 +46,56 @@ export default function ProcurementPage() {
     address: "",
   });
 
-  const [formData, setFormData] = useState({
-    vendor: "",
-    itemId: "",
-    itemType: "Raw Material",
-    qty: "",
-    unitPrice: "",
-    discountPercent: 0,
+  // 🟢 Add a new empty row to the PO
+  const addItemRow = () => {
+    setFormData(prev => ({
+      ...prev,
+      items: [
+        ...prev.items, 
+        { 
+          itemId: "", 
+          itemType: activeTab === "RM" ? "Raw Material" : "Finished Good", // 🟢 Set type here
+          qty: "", 
+          unitPrice: "", 
+          searchQuery: "" 
+        }
+      ]
+    }));
+  };
+
+// 🟢 Remove a specific row
+const removeItemRow = (index) => {
+  if (formData.items.length === 1) return alert("At least one item is required.");
+  const newItems = formData.items.filter((_, i) => i !== index);
+  setFormData({ ...formData, items: newItems });
+};
+
+// 🟢 Update data for a specific row
+const updateItemRow = (index, field, value) => {
+  const newItems = [...formData.items];
+  newItems[index][field] = value;
+  setFormData({ ...formData, items: newItems });
+};
+
+// 🟢 Specific handler for the Search/Select inside a row
+const handleRowSelectItem = (index, item) => {
+  const newItems = [...formData.items];
+  newItems[index].itemId = item._id;
+  newItems[index].searchQuery = item.name;
+  // 🟢 CRITICAL: This MUST match the backend string exactly
+  newItems[index].itemType = activeTab === "RM" ? "Raw Material" : "Finished Good";
+  newItems[index].unitPrice = item.costPrice || item.unitCost || "";
+  setFormData({ ...formData, items: newItems });
+  setSearchResults([]); 
+};
+
+  // 🟢 UPDATED STATE: itemId and qty are now inside an array
+const [formData, setFormData] = useState({
+  vendor: "",
+  discountPercent: 0,
   gstPercent: 18,
-  });
+  items: [{ itemId: "", itemType: "Raw Material", qty: "", unitPrice: "", searchQuery: "" }]
+});
 
   useEffect(() => {
     fetchData();
@@ -87,41 +128,53 @@ export default function ProcurementPage() {
   }, [materials]);
 
   const calculateTotal = () => {
-    // Ensure we always have numbers even if inputs are cleared
-    const qty = Number(formData.qty || 0);
-    const price = Number(formData.unitPrice || 0);
+    // 1. Calculate the Subtotal by summing up (Qty * Price) for every item in the list
+    const subtotal = formData.items.reduce((acc, item) => {
+      const qty = Number(item.qty || 0);
+      const price = Number(item.unitPrice || 0);
+      return acc + (qty * price);
+    }, 0);
+  
+    // 2. Get global percentages from formData
     const disc = Number(formData.discountPercent || 0);
     const gst = Number(formData.gstPercent || 0);
   
-    const gross = qty * price;
-    const discountAmount = gross * (disc / 100);
-    const taxable = gross - discountAmount;
-    const total = taxable + (taxable * (gst / 100));
+    // 3. Apply the Discount to the subtotal
+    const discountAmount = subtotal * (disc / 100);
+    const taxableAmount = subtotal - discountAmount;
+  
+    // 4. Add GST to the taxable amount
+    const finalTotal = taxableAmount + (taxableAmount * (gst / 100));
     
-    return total.toFixed(2);
+    // Return formatted string for display
+    return finalTotal.toFixed(2);
   };
 
   // 2. ACTION: PRE-FILL FORM FOR RESTOCKING (🟢 UPDATED TO SCROLL TO TOP)
   const handleRestock = (material) => {
     setActiveTab("RM");
-
     const current = material.stock?.current || 0;
     const safety = material.safetyStock || 0;
     const deficit = Math.max(0, safety - current);
     const suggestedQty = deficit === 0 ? 10 : deficit;
-
+  
     setFormData(prev => ({
-      ...prev, // 🟢 Keep discountPercent and gstPercent
+      ...prev,
       vendor: "",
-      itemId: material._id,
-      itemType: "Raw Material",
-      qty: suggestedQty,
-      unitPrice: "",
+      // 🎯 Targeted reset for the first row
+      items: [{
+        itemId: material._id,
+        itemType: "Raw Material",
+        qty: suggestedQty,
+        unitPrice: "",
+        searchQuery: material.name // 🟢 This fills the text box automatically
+      }]
     }));
-
-    // 🟢 Scroll to top where the form is now located
+  
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  
+
 
   const getVendorNameForCard = (req) => {
     if (!req.vendorId) return "Not Assigned";
@@ -141,88 +194,83 @@ export default function ProcurementPage() {
         matchedVendorId = req.vendorId._id;
       } else {
         const directMatch = vendors.find((v) => v._id === req.vendorId);
-        if (directMatch) {
-          matchedVendorId = directMatch._id;
-        } else {
-          const nameMatch = vendors.find(
-            (v) =>
-              v.name.toLowerCase().trim() ===
-              String(req.vendorId).toLowerCase().trim()
-          );
+        if (directMatch) matchedVendorId = directMatch._id;
+        else {
+          const nameMatch = vendors.find(v => v.name.toLowerCase().trim() === String(req.vendorId).toLowerCase().trim());
           if (nameMatch) matchedVendorId = nameMatch._id;
         }
       }
     }
 
     setFormData(prev => ({
-      ...prev, // 🟢 Keep discountPercent and gstPercent
+      ...prev,
       vendor: matchedVendorId,
-      itemId: req.productId?._id,
-      itemType: "Finished Good",
-      qty: req.totalQty,
-      unitPrice: req.unitCost || req.cost || "",
+      items: [{
+        itemId: req.productId?._id,
+        itemType: "Finished Good",
+        qty: req.totalQty,
+        unitPrice: req.unitCost || req.cost || "",
+        searchQuery: req.productId?.name || "" // 🟢 Automatically fills the search box
+      }]
     }));
 
     setSelectedJobId(req._id);
-    // 🟢 Already scrolls to top
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const handleSelectItem = (item) => {
     setFormData(prev => ({
       ...prev,
-      itemId: item._id,          // 🎯 Sets the ID for the backend
+      // 🎯 itemId is correctly set
+      itemId: item._id,          
+      // 🎯 FIX: Explicitly check the active tab to set the correct type
       itemType: activeTab === "RM" ? "Raw Material" : "Finished Good",
-      unitPrice: item.costPrice || item.unitCost || "" // 🎯 Pre-fills price if available
+      unitPrice: item.costPrice || item.unitCost || "" 
     }));
     
-    setSearchQuery(item.name);   // 🎯 Sets the visual name in the box
-    setSearchResults([]);        // 🎯 Closes the result list
+    setSearchQuery(item.name);   
+    setSearchResults([]);        
   };
   const handlePurchase = async (e) => {
     if (e) e.preventDefault();
-  
-    // 🛡️ GUARD: Prevent 404/Empty ID errors on the 2nd attempt
-    if (!formData.itemId && !selectedJobId) {
-      return alert("Validation Error: Please search and select an item again.");
+    
+    // 🛡️ Validation: Check the array, not the top-level itemId
+    const isListValid = formData.items.every(item => item.itemId && Number(item.qty) > 0);
+    
+    if (!formData.vendor) return alert("Please select a vendor.");
+    if (!selectedJobId && !isListValid) {
+      return alert("Please ensure all items have a name and quantity selected.");
     }
-  
+
     setIsProcessingPurchase(true);
-  
     try {
       if (selectedJobId) {
         // Trading PO Path
         await api.post("/procurement/create-trading-po", {
           jobId: selectedJobId,
           vendorId: formData.vendor,
-          costPerUnit: Number(formData.unitPrice),
+          costPerUnit: Number(formData.items[0].unitPrice), // Uses first item in array
         });
         alert("Trading PO Created! 🚀");
       } else {
-        // Standard PO Path
+        // 🎯 Standard Multi-Product PO Path
+        // This sends { vendor, items: [...], discountPercent, gstPercent }
         await api.post("/procurement/purchase", formData);
-        alert("Purchase Successful! ✅");
+        alert("Purchase Order Created Successfully! ✅");
       }
-  
-      // 🎯 THE RESET: This ensures the 2nd purchase starts from zero
+
+      // RESET STATE
       setSelectedJobId(null);
-      setSearchQuery("");     // 🟢 Clear the visual text box
-      setSearchResults([]);   // 🟢 Clear the dropdown results
-      setSelectedItem?.(null);// 🟢 Clear the internal object
-  
       setFormData({
         vendor: "",
-        itemId: "",
-        itemType: activeTab === "RM" ? "Raw Material" : "Finished Good",
-        qty: "",
-        unitPrice: "",
         discountPercent: 0,
-        gstPercent: 18
+        gstPercent: 18,
+        items: [{ itemId: "", itemType: "Raw Material", qty: "", unitPrice: "", searchQuery: "" }]
       });
-  
-      await fetchData(); // Refresh stock from AWS
-  
+      fetchData();
+
     } catch (error) {
-      console.error("Critical Purchase Error:", error.response?.data || error.message);
+      // 🎯 Fix: Log the ACTUAL error response so it's not {} in console
+      console.error("Purchase Error Details:", error.response?.data || error.message);
       alert("Error: " + (error.response?.data?.msg || "Item not found. Please re-select the item."));
     } finally {
       setIsProcessingPurchase(false);
@@ -375,86 +423,86 @@ export default function ProcurementPage() {
                 </div>
               </div>
 
-              <div>
-  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
-    Search & Select Item
-  </label>
-  <div className="relative">
-    <input
-      type="text"
-      className="w-full p-4 border border-slate-200 rounded-xl font-bold text-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
-      placeholder={activeTab === "RM" ? "Search Raw Material..." : "Search Finished Good..."}
-      value={searchQuery} 
-      required={!selectedJobId}
-      onChange={(e) => {
-        const val = e.target.value;
-        setSearchQuery(val);
-        // Filter local materials/products based on typing
-        const list = activeTab === "RM" ? materials : products;
-        const filtered = list.filter(i => 
-          i.name.toLowerCase().includes(val.toLowerCase())
-        );
-        setSearchResults(val.length > 0 ? filtered : []);
-        
-        // Reset itemId if user starts typing again to force a re-selection
-        if(formData.itemId) setFormData({ ...formData, itemId: "" });
-      }}
-    />
-    
-    {/* 🎯 The Dropdown Results - Appears only when typing */}
-    {searchResults.length > 0 && (
-      <div className="absolute border-t-0 z-50 w-full mt-1 bg-white border border-slate-200 rounded-b-xl shadow-2xl max-h-60 overflow-y-auto animate-in fade-in zoom-in-95">
-        {searchResults.map((item) => (
-          <div
-            key={item._id}
-            onClick={() => handleSelectItem(item)} 
-            className="p-4 hover:bg-blue-50 cursor-pointer border-b border-slate-50 last:border-0 flex justify-between items-center"
-          >
-            <div>
-              <div className="font-bold text-sm text-slate-700">{item.name}</div>
-              <div className="text-[10px] text-slate-400 font-medium">
-                {activeTab === "RM" ? `Stock: ${item.stock?.current || 0}` : `Warehouse: ${item.stock?.warehouse || 0}`}
-              </div>
+              <div className="space-y-6">
+  {formData.items.map((item, index) => (
+    <div key={index} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 relative animate-in slide-in-from-left-2">
+      {formData.items.length > 1 && (
+        <button 
+          onClick={() => removeItemRow(index)}
+          className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
+        >
+          <FiX size={14} />
+        </button>
+      )}
+
+      <div className="grid grid-cols-1 gap-4">
+        {/* Search Input for this specific row */}
+        <div className="relative">
+          <label className="text-[10px] font-black text-slate-400 uppercase mb-1 block">Item Name</label>
+          <input
+            type="text"
+            className="w-full p-3 border border-slate-200 rounded-xl font-bold text-sm"
+            placeholder="Search item..."
+            value={item.searchQuery}
+            onChange={(e) => {
+              const val = e.target.value;
+              // 1. Update visual text for this row
+              updateItemRow(index, 'searchQuery', val);
+              
+              // 2. 🛡️ CRITICAL: If they are typing, the old ID is now invalid
+              updateItemRow(index, 'itemId', ""); 
+            
+              // 3. Filter list
+              const list = activeTab === "RM" ? materials : products;
+              const filtered = list.filter(i => i.name.toLowerCase().includes(val.toLowerCase()));
+              setSearchResults(filtered.length > 0 ? filtered : []);
+              setSearchingIndex(index); 
+            }}
+          />
+          {/* Dropdown for this row */}
+          {searchResults.length > 0 && searchingIndex === index && (
+            <div className="absolute z-50 w-full mt-1 bg-white border rounded-xl shadow-2xl max-h-40 overflow-y-auto">
+              {searchResults.map((res) => (
+                <div key={res._id} onClick={() => handleRowSelectItem(index, res)} className="p-3 hover:bg-blue-50 cursor-pointer font-bold text-xs">
+                  {res.name}
+                </div>
+              ))}
             </div>
-            <FiArrowDown className="text-slate-300" size={14} />
-          </div>
-        ))}
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <input
+            type="number"
+            placeholder="Qty"
+            className="p-3 border border-slate-200 rounded-xl font-bold text-sm"
+            value={item.qty}
+            onChange={(e) => updateItemRow(index, 'qty', e.target.value)}
+          />
+          <input
+            type="number"
+            placeholder="Rate"
+            className="p-3 border border-slate-200 rounded-xl font-bold text-sm"
+            value={item.unitPrice}
+            onChange={(e) => updateItemRow(index, 'unitPrice', e.target.value)}
+          />
+        </div>
       </div>
-    )}
-  </div>
+    </div>
+  ))}
+
+  <button
+    type="button"
+    onClick={addItemRow}
+    className="w-full py-3 border-2 border-dashed border-slate-300 rounded-xl text-slate-500 font-bold text-xs uppercase hover:bg-slate-50 hover:border-slate-400 transition-all flex items-center justify-center gap-2"
+  >
+    <FiPlus /> Add Another Product
+  </button>
 </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
-                    Quantity
-                  </label>
-                  <input
-                    type="number"
-                    className="w-full p-4 border border-slate-200 rounded-xl font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none"
-                    placeholder="0"
-                    value={formData.qty}
-                    onChange={(e) =>
-                      setFormData({ ...formData, qty: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
-                    Rate (Cost)
-                  </label>
-                  <input
-                    type="number"
-                    className="w-full p-4 border border-slate-200 rounded-xl font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none"
-                    placeholder="0.00"
-                    value={formData.unitPrice}
-                    onChange={(e) =>
-                      setFormData({ ...formData, unitPrice: e.target.value })
-                    }
-                    required
-                  />
-                </div>
+                
+                
                 <div className="grid grid-cols-2 gap-4 mt-4">
                 <div>
     <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">Discount (%)</label>

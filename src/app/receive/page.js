@@ -19,7 +19,10 @@ import {
 
 // 🟢 MODAL: QC INSPECTION
 const QCModal = ({ order, onClose, onSuccess, user }) => {
-  const remaining = order.orderedQty - order.receivedQty;
+  // 🎯 Get the specific line item context
+  const item = order.selectedItem; 
+  const remaining = (item?.orderedQty || 0) - (item?.receivedQty || 0);
+
   const [formData, setFormData] = useState({
     noOfBoxes: "",
     qtyPerBox: "",
@@ -53,7 +56,9 @@ const QCModal = ({ order, onClose, onSuccess, user }) => {
 
     setLoading(true);
     try {
+      // 🎯 itemId added to payload so backend knows which product in the array to update
       const res = await api.put(`procurement/receive/${order._id}`, {
+        itemId: item.item_id, 
         mode: "qc",
         qtyReceived: calculatedTotal,
         lotNumber: formData.lotNumber,
@@ -61,8 +66,8 @@ const QCModal = ({ order, onClose, onSuccess, user }) => {
         sampleSize: formData.sampleSize,
         rejectedQty: formData.rejectedQty,
         reason: formData.reason,
-        orderedQty: order.orderedQty,
-        discountPercent: formData.discountPercent, // 🟢 Financial Overrides
+        orderedQty: item.orderedQty, // Specific item qty
+        discountPercent: formData.discountPercent,
         gstPercent: formData.gstPercent,
         breakdown: {
           noOfBoxes: formData.noOfBoxes,
@@ -94,7 +99,7 @@ const QCModal = ({ order, onClose, onSuccess, user }) => {
           <div className="bg-slate-50 p-3 rounded text-xs text-slate-500 mb-2 border border-slate-200 flex justify-between items-center">
             <div>
               Checking:{" "}
-              <span className="font-bold text-slate-800">{order.itemName}</span>
+              <span className="font-bold text-slate-800">{item?.itemName}</span>
             </div>
             <div className="text-right">
               <p>
@@ -117,144 +122,54 @@ const QCModal = ({ order, onClose, onSuccess, user }) => {
               </p>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">
-                    Boxes
-                  </label>
-                  <input
-                    type="number"
-                    className="w-full border p-2 rounded mt-1 font-bold"
-                    value={formData.noOfBoxes}
-                    onChange={(e) =>
-                      setFormData({ ...formData, noOfBoxes: e.target.value })
-                    }
-                  />
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Boxes</label>
+                  <input type="number" className="w-full border p-2 rounded mt-1 font-bold" value={formData.noOfBoxes} onChange={(e) => setFormData({ ...formData, noOfBoxes: e.target.value })} />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">
-                    Qty/Box
-                  </label>
-                  <input
-                    type="number"
-                    className="w-full border p-2 rounded mt-1 font-bold"
-                    value={formData.qtyPerBox}
-                    onChange={(e) =>
-                      setFormData({ ...formData, qtyPerBox: e.target.value })
-                    }
-                  />
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Qty/Box</label>
+                  <input type="number" className="w-full border p-2 rounded mt-1 font-bold" value={formData.qtyPerBox} onChange={(e) => setFormData({ ...formData, qtyPerBox: e.target.value })} />
                 </div>
                 <div className="bg-orange-50 p-1 rounded-lg">
-                  <label className="text-[10px] font-bold text-orange-600 uppercase ml-1">
-                    Loose
-                  </label>
-                  <input
-                    type="number"
-                    className="w-full border p-2 rounded mt-1 font-bold"
-                    value={formData.looseQty}
-                    onChange={(e) =>
-                      setFormData({ ...formData, looseQty: e.target.value })
-                    }
-                  />
+                  <label className="text-[10px] font-bold text-orange-600 uppercase ml-1">Loose</label>
+                  <input type="number" className="w-full border p-2 rounded mt-1 font-bold" value={formData.looseQty} onChange={(e) => setFormData({ ...formData, looseQty: e.target.value })} />
                 </div>
               </div>
               <div className="pt-2 border-t border-slate-200 flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-500">
-                  Total Calculation:
-                </span>
-                <span className="text-lg font-black text-slate-900">
-                  {calculatedTotal} Units
-                </span>
+                <span className="text-xs font-bold text-slate-500">Total Calculation:</span>
+                <span className="text-lg font-black text-slate-900">{calculatedTotal} Units</span>
               </div>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">
-                  Batch
-                </label>
-                <input
-                  type="text"
-                  className="w-full border p-2 rounded mt-1 uppercase"
-                  placeholder="Auto"
-                  value={formData.lotNumber}
-                  onChange={(e) =>
-                    setFormData({ ...formData, lotNumber: e.target.value })
-                  }
-                />
+                <label className="text-xs font-bold text-slate-500 uppercase">Batch</label>
+                <input type="text" className="w-full border p-2 rounded mt-1 uppercase" placeholder="Auto" value={formData.lotNumber} onChange={(e) => setFormData({ ...formData, lotNumber: e.target.value })} />
               </div>
-              {/* 🟢 Financial Overrides in QC Modal */}
               <div className="grid grid-cols-2 gap-2 bg-blue-50 p-2 rounded border border-blue-100">
                 <div>
-                  <label className="text-[8px] font-black text-blue-600 uppercase">
-                    Disc (%)
-                  </label>
-                  <input
-                    type="number"
-                    className="w-full border p-1 rounded text-xs font-bold"
-                    value={formData.discountPercent}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        discountPercent: e.target.value,
-                      })
-                    }
-                  />
+                  <label className="text-[8px] font-black text-blue-600 uppercase">Disc (%)</label>
+                  <input type="number" className="w-full border p-1 rounded text-xs font-bold" value={formData.discountPercent} onChange={(e) => setFormData({ ...formData, discountPercent: e.target.value })} />
                 </div>
                 <div>
-                  <label className="text-[8px] font-black text-blue-600 uppercase">
-                    GST (%)
-                  </label>
-                  <input
-                    type="number"
-                    className="w-full border p-1 rounded text-xs font-bold"
-                    value={formData.gstPercent}
-                    onChange={(e) =>
-                      setFormData({ ...formData, gstPercent: e.target.value })
-                    }
-                  />
+                  <label className="text-[8px] font-black text-blue-600 uppercase">GST (%)</label>
+                  <input type="number" className="w-full border p-1 rounded text-xs font-bold" value={formData.gstPercent} onChange={(e) => setFormData({ ...formData, gstPercent: e.target.value })} />
                 </div>
               </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4 bg-purple-50/50 p-4 rounded border border-purple-100">
             <div>
-              <label className="text-xs font-bold text-purple-700 uppercase">
-                Sample Size
-              </label>
-              <input
-                type="number"
-                className="w-full border border-purple-200 p-2 rounded mt-1 font-bold"
-                value={formData.sampleSize}
-                onChange={(e) =>
-                  setFormData({ ...formData, sampleSize: e.target.value })
-                }
-              />
+              <label className="text-xs font-bold text-purple-700 uppercase">Sample Size</label>
+              <input type="number" className="w-full border border-purple-200 p-2 rounded mt-1 font-bold" value={formData.sampleSize} onChange={(e) => setFormData({ ...formData, sampleSize: e.target.value })} />
             </div>
             <div>
-              <label className="text-xs font-bold text-red-600 uppercase">
-                Rejected Qty
-              </label>
-              <input
-                type="number"
-                className="w-full border border-red-200 p-2 rounded mt-1 font-bold text-red-600"
-                value={formData.rejectedQty}
-                onChange={(e) =>
-                  setFormData({ ...formData, rejectedQty: e.target.value })
-                }
-              />
+              <label className="text-xs font-bold text-red-600 uppercase">Rejected Qty</label>
+              <input type="number" className="w-full border border-red-200 p-2 rounded mt-1 font-bold text-red-600" value={formData.rejectedQty} onChange={(e) => setFormData({ ...formData, rejectedQty: e.target.value })} />
             </div>
           </div>
         </div>
         <div className="px-6 py-4 border-t border-slate-200 flex justify-end gap-3 bg-slate-50">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-slate-600 font-bold hover:bg-slate-200 rounded text-sm"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded text-sm"
-          >
+          <button onClick={onClose} className="px-4 py-2 text-slate-600 font-bold hover:bg-slate-200 rounded text-sm">Cancel</button>
+          <button onClick={handleSubmit} disabled={loading} className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded text-sm">
             {loading ? "..." : "Confirm Receipt"}
           </button>
         </div>
@@ -265,7 +180,10 @@ const QCModal = ({ order, onClose, onSuccess, user }) => {
 
 // 🟢 MODAL: DIRECT RECEIVE
 const DirectReceiveModal = ({ order, onClose, onSuccess, user }) => {
-  const remaining = order.orderedQty - order.receivedQty;
+  // 🎯 Get the specific line item context
+  const item = order.selectedItem; 
+  const remaining = (item?.orderedQty || 0) - (item?.receivedQty || 0);
+
   const [formData, setFormData] = useState({
     noOfBoxes: "",
     qtyPerBox: "",
@@ -286,13 +204,15 @@ const DirectReceiveModal = ({ order, onClose, onSuccess, user }) => {
       return alert("Please enter valid Box/Loose quantities.");
     setLoading(true);
     try {
+      // 🎯 itemId added to payload so backend updates the correct product in the array
       const res = await api.put(`procurement/receive/${order._id}`, {
+        itemId: item.item_id, 
         mode: "direct",
         qtyReceived: calculatedTotal,
         lotNumber: formData.lotNumber,
         qcBy: user?.name || "Direct",
-        orderedQty: order.orderedQty,
-        discountPercent: formData.discountPercent, // 🟢 Financial Overrides
+        orderedQty: item.orderedQty, // Specific item qty
+        discountPercent: formData.discountPercent,
         gstPercent: formData.gstPercent,
         breakdown: {
           noOfBoxes: formData.noOfBoxes,
@@ -314,9 +234,9 @@ const DirectReceiveModal = ({ order, onClose, onSuccess, user }) => {
       <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-300">
         <div className="bg-emerald-50 px-6 py-4 border-b border-emerald-100 flex justify-between items-center">
           <div>
-            <h3 className="font-bold text-emerald-800">Direct Stock Intake</h3>
+            <h3 className="font-bold text-emerald-800">Direct Intake: {item?.itemName}</h3>
             <p className="text-[10px] font-bold text-emerald-600 uppercase">
-              PO Balance: {Math.max(0, remaining)} units
+              Remaining: {Math.max(0, remaining)} units
             </p>
           </div>
           {extraPieces > 0 && (
@@ -328,108 +248,40 @@ const DirectReceiveModal = ({ order, onClose, onSuccess, user }) => {
         <div className="p-6 space-y-5">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase">
-                Boxes
-              </label>
-              <input
-                type="number"
-                className="w-full border p-3 rounded-xl mt-1 font-bold"
-                value={formData.noOfBoxes}
-                onChange={(e) =>
-                  setFormData({ ...formData, noOfBoxes: e.target.value })
-                }
-              />
+              <label className="text-[10px] font-bold text-slate-500 uppercase">Boxes</label>
+              <input type="number" className="w-full border p-3 rounded-xl mt-1 font-bold" value={formData.noOfBoxes} onChange={(e) => setFormData({ ...formData, noOfBoxes: e.target.value })} />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase">
-                Qty/Box
-              </label>
-              <input
-                type="number"
-                className="w-full border p-3 rounded-xl mt-1 font-bold"
-                value={formData.qtyPerBox}
-                onChange={(e) =>
-                  setFormData({ ...formData, qtyPerBox: e.target.value })
-                }
-              />
+              <label className="text-[10px] font-bold text-slate-500 uppercase">Qty/Box</label>
+              <input type="number" className="w-full border p-3 rounded-xl mt-1 font-bold" value={formData.qtyPerBox} onChange={(e) => setFormData({ ...formData, qtyPerBox: e.target.value })} />
             </div>
           </div>
           <div className="bg-orange-50 p-4 rounded-xl border border-orange-100">
-            <label className="text-[10px] font-bold text-orange-600 uppercase">
-              Loose Pieces
-            </label>
-            <input
-              type="number"
-              className="w-full border-orange-200 border p-3 rounded-xl mt-1 font-black text-orange-700"
-              value={formData.looseQty}
-              onChange={(e) =>
-                setFormData({ ...formData, looseQty: e.target.value })
-              }
-            />
+            <label className="text-[10px] font-bold text-orange-600 uppercase">Loose Pieces</label>
+            <input type="number" className="w-full border-orange-200 border p-3 rounded-xl mt-1 font-black text-orange-700" value={formData.looseQty} onChange={(e) => setFormData({ ...formData, looseQty: e.target.value })} />
           </div>
-          {/* 🟢 Financial Overrides in Direct Modal */}
           <div className="grid grid-cols-2 gap-4 bg-blue-50 p-4 rounded-xl border border-blue-100">
             <div>
-              <label className="text-[10px] font-black text-blue-600 uppercase">
-                Disc (%)
-              </label>
-              <input
-                type="number"
-                className="w-full border p-2 rounded mt-1 font-bold bg-white"
-                value={formData.discountPercent}
-                onChange={(e) =>
-                  setFormData({ ...formData, discountPercent: e.target.value })
-                }
-              />
+              <label className="text-[10px] font-black text-blue-600 uppercase">Disc (%)</label>
+              <input type="number" className="w-full border p-2 rounded mt-1 font-bold bg-white" value={formData.discountPercent} onChange={(e) => setFormData({ ...formData, discountPercent: e.target.value })} />
             </div>
             <div>
-              <label className="text-[10px] font-black text-blue-600 uppercase">
-                GST (%)
-              </label>
-              <input
-                type="number"
-                className="w-full border p-2 rounded mt-1 font-bold bg-white"
-                value={formData.gstPercent}
-                onChange={(e) =>
-                  setFormData({ ...formData, gstPercent: e.target.value })
-                }
-              />
+              <label className="text-[10px] font-black text-blue-600 uppercase">GST (%)</label>
+              <input type="number" className="w-full border p-2 rounded mt-1 font-bold bg-white" value={formData.gstPercent} onChange={(e) => setFormData({ ...formData, gstPercent: e.target.value })} />
             </div>
           </div>
           <div className="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <span className="text-xs font-bold text-slate-500 uppercase">
-              Final Total Pcs
-            </span>
-            <span className="text-2xl font-black text-slate-900">
-              {calculatedTotal}
-            </span>
+            <span className="text-xs font-bold text-slate-500 uppercase">Final Total Pcs</span>
+            <span className="text-2xl font-black text-slate-900">{calculatedTotal}</span>
           </div>
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase">
-              Batch ID
-            </label>
-            <input
-              type="text"
-              className="w-full border p-3 rounded-xl mt-1 font-mono text-sm uppercase"
-              value={formData.lotNumber}
-              onChange={(e) =>
-                setFormData({ ...formData, lotNumber: e.target.value })
-              }
-            />
+            <label className="text-[10px] font-bold text-slate-500 uppercase">Batch ID</label>
+            <input type="text" className="w-full border p-3 rounded-xl mt-1 font-mono text-sm uppercase" value={formData.lotNumber} onChange={(e) => setFormData({ ...formData, lotNumber: e.target.value })} />
           </div>
         </div>
         <div className="px-6 py-4 bg-slate-50 flex justify-end gap-3 border-t border-slate-200">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-200 rounded-xl"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={loading || calculatedTotal === 0}
-            className="px-6 py-2 text-sm font-black bg-emerald-600 text-white rounded-xl"
-          >
+          <button onClick={onClose} className="px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-200 rounded-xl">Cancel</button>
+          <button onClick={handleSubmit} disabled={loading || calculatedTotal === 0} className="px-6 py-2 text-sm font-black bg-emerald-600 text-white rounded-xl">
             {loading ? "Receiving..." : "Confirm Receipt"}
           </button>
         </div>
@@ -478,19 +330,26 @@ export default function ReceiveStockPage() {
 
   const flattenedHistory = useMemo(() => {
     let flat = [];
+    
     history.forEach((order) => {
-      if (order.history && order.history.length > 0) {
-        order.history.forEach((log) => {
+      // 1. Loop through every product (item) inside the PO
+      (order.items || []).forEach((item) => {
+        // 2. Loop through every receipt log (history) for that specific product
+        (item.history || []).forEach((log) => {
           flat.push({
+            ...log,               // Includes qty, date, lotNumber, etc.
             poId: order._id,
-            itemName: order.itemName,
-            vendor: order.vendor_id?.name || "Unknown",
-            unitPrice: order.unitPrice, // 🟢 Map Unit Price to history
-            ...log,
+            itemName: item.itemName,      // 🎯 Pull from item level
+            unitPrice: item.unitPrice,    // 🎯 Pull from item level
+            vendor: order.vendor_id?.name || "Unknown", // 🎯 Pull from PO level
+            gstPercent: order.gstPercent,
+            discountPercent: order.discountPercent,
           });
         });
-      }
+      });
     });
+
+    // Sort all logs by date, newest first
     return flat.sort((a, b) => new Date(b.date) - new Date(a.date));
   }, [history]);
 
@@ -551,72 +410,75 @@ export default function ReceiveStockPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {filteredOrders.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="p-6 text-center text-slate-400">
-                    No pending orders.
-                  </td>
-                </tr>
-              ) : (
-                filteredOrders.map((order) => {
-                    const remaining = Number(order.orderedQty || 0) - Number(order.receivedQty || 0);
-                    const gross = remaining * (order.unitPrice || 0);
-                    const discountAmount = gross * ((order.discountPercent || 0) / 100);
-                    const taxable = gross - discountAmount;
-                    const finalPayable = taxable + (taxable * ((order.gstPercent || 18) / 100));
+  {filteredOrders.length === 0 ? (
+    <tr>
+      <td colSpan="7" className="p-6 text-center text-slate-400">
+        No pending orders.
+      </td>
+    </tr>
+  ) : (
+    filteredOrders.flatMap((order) => 
+      (order.items || []).map((item, idx) => {
+        const remaining = Number(item.orderedQty || 0) - Number(item.receivedQty || 0);
+        
+        // Skip if this specific item is already fully received
+        if (remaining <= 0) return null;
 
-                  return (
-                    <tr
-                      key={order._id}
-                      className="hover:bg-blue-50 transition-colors"
-                    >
-                      <td className="p-3 border-r font-mono text-xs text-slate-500">
-                        {order._id.substr(-6)}
-                      </td>
-                      <td className="p-3 border-r">
-                        <div className="font-bold text-slate-800">
-                          {order.itemName}
-                        </div>
-                        <div className="text-[10px] text-slate-400 font-bold uppercase">
-                          {order.vendor_id?.name}
-                        </div>
-                      </td>
-                      <td className="p-3 border-r text-right font-mono font-bold text-slate-600">
-                        ₹{order.unitPrice}
-                      </td>
-                      <td className="p-3 border-r text-center">
-                        <div className="text-[9px] font-black text-slate-500">
-                          G: {order.gstPercent || 18}%
-                        </div>
-                        <div className="text-[9px] font-black text-slate-500">
-                          D: {order.discountPercent || 0}%
-                        </div>
-                      </td>
-                      <td className="p-3 border-r text-right font-mono text-red-600 font-bold bg-red-50/30">
-                        {remaining}
-                      </td>
-                      <td className="p-3 border-r text-right font-mono font-black text-blue-700 bg-blue-50/30">
-                        ₹{finalPayable.toLocaleString()}
-                      </td>
-                      <td className="p-2 text-center flex gap-2 justify-center">
-                        <button
-                          onClick={() => setDirectModal(order)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1.5 rounded text-xs font-bold flex items-center gap-1"
-                        >
-                          <FiPlus /> Direct
-                        </button>
-                        <button
-                          onClick={() => setQcModal(order)}
-                          className="bg-purple-600 hover:bg-purple-700 text-white px-2 py-1.5 rounded text-xs font-bold flex items-center gap-1"
-                        >
-                          <FiShield /> QC
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
+        const gross = remaining * (item.unitPrice || 0);
+        const discountAmount = gross * ((order.discountPercent || 0) / 100);
+        const taxable = gross - discountAmount;
+        const finalPayable = taxable + (taxable * ((order.gstPercent || 18) / 100));
+
+        return (
+          <tr key={`${order._id}-${idx}`} className="hover:bg-blue-50 transition-colors">
+            <td className="p-3 border-r font-mono text-xs text-slate-500">
+              {order._id.substr(-6)}
+            </td>
+            <td className="p-3 border-r">
+              <div className="font-bold text-slate-800">
+                {item.itemName}
+              </div>
+              <div className="text-[10px] text-slate-400 font-bold uppercase">
+                {order.vendor_id?.name}
+              </div>
+            </td>
+            <td className="p-3 border-r text-right font-mono font-bold text-slate-600">
+              ₹{item.unitPrice}
+            </td>
+            <td className="p-3 border-r text-center">
+              <div className="text-[9px] font-black text-slate-500">
+                G: {order.gstPercent || 18}%
+              </div>
+              <div className="text-[9px] font-black text-slate-500">
+                D: {order.discountPercent || 0}%
+              </div>
+            </td>
+            <td className="p-3 border-r text-right font-mono text-red-600 font-bold bg-red-50/30">
+              {remaining}
+            </td>
+            <td className="p-3 border-r text-right font-mono font-black text-blue-700 bg-blue-50/30">
+              ₹{finalPayable.toLocaleString()}
+            </td>
+            <td className="p-2 text-center flex gap-2 justify-center">
+              <button
+                onClick={() => setDirectModal({ ...order, selectedItem: item })}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1.5 rounded text-xs font-bold flex items-center gap-1"
+              >
+                <FiPlus /> Direct
+              </button>
+              <button
+                onClick={() => setQcModal({ ...order, selectedItem: item })}
+                className="bg-purple-600 hover:bg-purple-700 text-white px-2 py-1.5 rounded text-xs font-bold flex items-center gap-1"
+              >
+                <FiShield /> QC
+              </button>
+            </td>
+          </tr>
+        );
+      })
+    )
+  )}
+</tbody>
           </table>
         </div>
       </div>
@@ -657,62 +519,43 @@ export default function ReceiveStockPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredHistory.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="p-6 text-center text-slate-400">
-                    No history found.
-                  </td>
-                </tr>
-              ) : (
-                filteredHistory.map((log, idx) => {
-                  // 🟢 Fetch stored value from backend log or calculate
-                  const confirmedValue =
-                    log.totalBatchValue || log.qty * (log.unitPrice || 0);
+  {filteredHistory.length === 0 ? (
+    <tr><td colSpan="7" className="p-6 text-center text-slate-400">No history found.</td></tr>
+  ) : (
+    filteredHistory.map((log, idx) => {
+      const unitPrice = log.unitPrice || 0;
+      const qty = log.qty || 0;
+      const gst = log.gstPercent || 18;
+      const disc = log.discountPercent || 0;
 
-                  return (
-                    <tr
-                      key={idx}
-                      className="hover:bg-slate-50 transition-colors"
-                    >
-                      <td className="p-3 border-r">
-                        <div className="text-[10px] text-slate-400 font-mono">
-                          {new Date(log.date).toLocaleDateString()}
-                        </div>
-                        <div className="font-bold text-slate-800 text-xs">
-                          {log.itemName}
-                        </div>
-                        <div className="text-[9px] text-slate-400 font-bold uppercase">
-                          {log.vendor}
-                        </div>
-                      </td>
-                      <td className="p-3 border-r text-right font-mono font-bold text-emerald-600">
-                        +{log.qty}
-                      </td>
-                      <td className="p-3 border-r text-right font-mono text-xs text-slate-500">
-                        ₹{log.unitPrice || "--"}
-                      </td>
-                      <td className="p-3 border-r text-center">
-                        <div className="text-[9px] font-bold text-slate-400">
-                          G: {log.gstPercent || 18}%
-                        </div>
-                        <div className="text-[9px] font-bold text-slate-400">
-                          D: {log.discountPercent || 0}%
-                        </div>
-                      </td>
-                      <td className="p-3 border-r text-right font-mono font-black text-emerald-700 bg-emerald-50/30">
-                        ₹{confirmedValue.toLocaleString()}
-                      </td>
-                      <td className="p-3 border-r text-xs font-bold text-slate-700">
-                        {log.receivedBy}
-                      </td>
-                      <td className="p-3 text-center font-mono text-[10px] text-slate-400 uppercase">
-                        {log.lotNumber}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
+      // Calculate total batch value for display
+      const subtotal = qty * unitPrice;
+      const taxable = subtotal - (subtotal * (disc / 100));
+      const confirmedValue = log.totalBatchValue || (taxable + (taxable * (gst / 100)));
+
+      return (
+        <tr key={`${log.lotNumber || idx}-${idx}`} className="hover:bg-slate-50 transition-colors">
+          <td className="p-3 border-r">
+            <div className="text-[10px] text-slate-400 font-mono">{new Date(log.date).toLocaleDateString()}</div>
+            <div className="font-bold text-slate-800 text-xs">{log.itemName}</div>
+            <div className="text-[9px] text-slate-400 font-bold uppercase">{log.vendor}</div>
+          </td>
+          <td className="p-3 border-r text-right font-mono font-bold text-emerald-600">+{qty}</td>
+          <td className="p-3 border-r text-right font-mono text-xs text-slate-500">₹{unitPrice || "--"}</td>
+          <td className="p-3 border-r text-center">
+            <div className="text-[9px] font-bold text-slate-400">G: {gst}%</div>
+            <div className="text-[9px] font-bold text-slate-400">D: {disc}%</div>
+          </td>
+          <td className="p-3 border-r text-right font-mono font-black text-emerald-700 bg-emerald-50/30">
+            ₹{Number(confirmedValue).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          </td>
+          <td className="p-3 border-r text-xs font-bold text-slate-700">{log.receivedBy || "N/A"}</td>
+          <td className="p-3 text-center font-mono text-[10px] text-slate-400 uppercase">{log.lotNumber || "No Lot"}</td>
+        </tr>
+      );
+    })
+  )}
+</tbody>
           </table>
         </div>
       </div>
