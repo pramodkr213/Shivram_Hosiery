@@ -52,9 +52,13 @@ export default function InventoryPage() {
   const [filterHealth, setFilterHealth] = useState("ALL");
 
   const [searchQuery, setSearchQuery] = useState("");
-
+  const [adjustmentItem, setAdjustmentItem] = useState(null); // 🎯 For Manual Adjustment
+  const [user, setUser] = useState(null); // 🎯 To store user role
   useEffect(() => {
     fetchStock();
+    // 🎯 Get current user to check for Admin role
+    const storedUser = localStorage.getItem("userInfo");
+    if (storedUser) setUser(JSON.parse(storedUser));
   }, []);
 
   const fetchStock = async () => {
@@ -434,19 +438,35 @@ export default function InventoryPage() {
 
                       {/* 🟢 Finished Good Edit */}
 
+                      {/* 🟢 Finished Good Edit & Adjust */}
                       {item.type === "Finished Good" && (
-                        <button
-                          onClick={() => handleEditProduct(item)}
-                          className="text-slate-400 hover:text-blue-600 transition-colors p-1 rounded hover:bg-blue-50"
-                          title="Edit Product"
-                        >
-                          <FiEdit3 size={14} />
-                        </button>
+                        <div className="flex gap-1">
+                          <button
+                            onClick={() => handleEditProduct(item)}
+                            className="text-slate-400 hover:text-blue-600 transition-colors p-1 rounded hover:bg-blue-50"
+                            title="Edit Product"
+                          >
+                            <FiEdit3 size={14} />
+                          </button>
+                          
+                          {/* 🎯 Manual Adjustment Button for FG (Admin Only) */}
+                          {user?.role === "Admin" && (
+                            <button
+                              onClick={() => setAdjustmentItem(item)}
+                              className="text-slate-400 hover:text-amber-600 transition-colors p-1 rounded hover:bg-amber-50"
+                              title="Manual Stock Adjust"
+                            >
+                              <FiRefreshCw size={14} />
+                            </button>
+                          )}
+                        </div>
                       )}
 
                       {/* 🟢 NEW: Raw Material Edit */}
 
-                      {item.type === "Raw Material" && (
+                      {/* Raw Material Edit & Adjust */}
+                    {item.type === "Raw Material" && (
+                      <div className="flex gap-1">
                         <button
                           onClick={() => handleEditMaterial(item)}
                           className="text-slate-400 hover:text-blue-600 transition-colors p-1 rounded hover:bg-blue-50"
@@ -454,7 +474,19 @@ export default function InventoryPage() {
                         >
                           <FiEdit3 size={14} />
                         </button>
-                      )}
+                        
+                        {/* 🎯 Manual Adjustment Button (Admin Only) */}
+                        {user?.role === "Admin" && (
+                          <button
+                            onClick={() => setAdjustmentItem(item)}
+                            className="text-slate-400 hover:text-amber-600 transition-colors p-1 rounded hover:bg-amber-50"
+                            title="Manual Stock Adjust"
+                          >
+                            <FiRefreshCw size={14} />
+                          </button>
+                        )}
+                      </div>
+                    )}
                     </div>
 
                     <div className="text-xs text-slate-400 font-mono mt-0.5">
@@ -716,6 +748,112 @@ export default function InventoryPage() {
   </div>
 )}
       </div>
+      {adjustmentItem && (
+          <ManualAdjustmentModal
+            item={adjustmentItem}
+            onClose={() => setAdjustmentItem(null)}
+            onSuccess={() => {
+              setAdjustmentItem(null);
+              fetchStock();
+            }}
+          />
+        )}
     </AuthGuard>
   );
 }
+
+// 🟢 HELPER COMPONENT: MANUAL ADJUSTMENT
+const ManualAdjustmentModal = ({ item, onClose, onSuccess }) => {
+  const [qty, setQty] = useState("");
+  const [type, setType] = useState("Deduct");
+  const [selectedLot, setSelectedLot] = useState("");
+  const [reason, setReason] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  // Filter batches that actually have stock
+  const availableBatches = item.batches?.filter(b => b.qty > 0) || [];
+
+  const handleAdjust = async () => {
+    if (!qty || qty <= 0) return alert("Enter a valid quantity");
+    if (type === "Deduct" && !selectedLot) return alert("Please select a lot to deduct from");
+
+    setLoading(true);
+    try {
+      await api.post('/inventory/adjust-stock', {
+        itemId: item._id,
+        itemType: item.type,
+        adjustmentType: type,
+        lotNumber: selectedLot, // Sent to backend to target specific lot
+        quantity: Number(qty),
+        reason: reason || "Manual Admin Adjustment"
+      });
+      alert("✅ Stock Adjusted Successfully!");
+      onSuccess();
+    } catch (err) {
+      alert("Error: " + (err.response?.data?.msg || err.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden p-6 border border-slate-200">
+        <h3 className="font-black text-slate-900 text-xl mb-1">Manual Adjustment</h3>
+        <p className="text-xs text-slate-500 font-bold uppercase mb-6">{item.name}</p>
+
+        <div className="space-y-4">
+          <div className="flex gap-2 p-1 bg-slate-100 rounded-xl">
+            <button 
+              onClick={() => { setType("Deduct"); setSelectedLot(""); }}
+              className={`flex-1 py-2 rounded-lg font-black text-xs transition-all ${type === 'Deduct' ? 'bg-red-500 text-white shadow-md' : 'text-slate-500'}`}
+            >DEDUCT [-]</button>
+            <button 
+              onClick={() => { setType("Add"); setSelectedLot("NEW-LOT"); }}
+              className={`flex-1 py-2 rounded-lg font-black text-xs transition-all ${type === 'Add' ? 'bg-emerald-500 text-white shadow-md' : 'text-slate-500'}`}
+            >ADD [+]</button>
+          </div>
+
+          <div>
+            <label className="text-[10px] font-black text-slate-400 uppercase">Adjustment Quantity</label>
+            <input type="number" className="w-full border-2 border-slate-100 p-3 rounded-xl font-black text-lg outline-none focus:border-blue-500" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0.00" />
+          </div>
+
+          {type === "Deduct" && (
+            <div>
+              <label className="text-[10px] font-black text-slate-400 uppercase">Choose Lot to Deduct From</label>
+              <select 
+                className="w-full border-2 border-slate-100 p-3 rounded-xl font-bold text-sm outline-none focus:border-blue-500"
+                value={selectedLot}
+                onChange={(e) => setSelectedLot(e.target.value)}
+              >
+                <option value="">-- Select a Batch --</option>
+                {availableBatches.map((b, i) => (
+                  <option key={i} value={b.lotNumber}>
+                    {b.lotNumber} (Avail: {b.qty} {item.unit})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div>
+            <label className="text-[10px] font-black text-slate-400 uppercase">Reason / Note</label>
+            <textarea className="w-full border-2 border-slate-100 p-3 rounded-xl font-bold text-xs outline-none focus:border-blue-500" rows="2" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Damage, correction, sample, etc..." />
+          </div>
+        </div>
+
+        <div className="flex gap-3 mt-8">
+          <button onClick={onClose} className="flex-1 py-3 font-black text-slate-400 text-sm hover:text-slate-600 transition-colors">CANCEL</button>
+          <button 
+            onClick={handleAdjust} 
+            disabled={loading}
+            className={`flex-1 py-3 rounded-2xl font-black text-white shadow-lg transition-all active:scale-95 ${type === 'Deduct' ? 'bg-red-600 shadow-red-200' : 'bg-slate-900 shadow-slate-200'}`}
+          >
+            {loading ? "SAVING..." : "CONFIRM"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
