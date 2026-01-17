@@ -1,8 +1,8 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
-  FiSave, FiUser, FiLock, FiShield, FiCheck, FiGrid, FiPlus, FiTrash2, FiEdit3, FiUsers
+  FiSave, FiUser, FiLock, FiShield, FiCheck, FiGrid, FiPlus, FiTrash2, FiEdit3, FiUsers, FiInfo
 } from "react-icons/fi";
 import api from "@/utils/api";
 import { SYSTEM_MODULES } from "@/utils/navigationConfig";
@@ -28,13 +28,12 @@ export default function SettingsPage() {
   const [editingUserId, setEditingUserId] = useState(null);
   const [newUser, setNewUser] = useState({ name: "", email: "", password: "", role: "Manager" });
 
-  // --- 🟢 ROLES STATE (NOW DYNAMIC) ---
+  // --- ROLES STATE ---
   const [roles, setRoles] = useState([]); 
   const [selectedRole, setSelectedRole] = useState(null);
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [newRoleName, setNewRoleName] = useState("");
 
-  // 1. INITIAL LOAD
   useEffect(() => {
     fetchUsers();
     fetchRoles(); 
@@ -57,8 +56,6 @@ export default function SettingsPage() {
     } catch (e) { console.error(e); }
   };
 
-  // --- ROLE ACTIONS ---
-  
   const createRole = async () => {
     if (!newRoleName.trim()) return;
     try {
@@ -76,7 +73,7 @@ export default function SettingsPage() {
         await api.delete(`/roles/${roleId}`);
         const updated = roles.filter(r => r._id !== roleId);
         setRoles(updated);
-        setSelectedRole(updated[0]);
+        setSelectedRole(updated[0] || null);
     } catch (e) { alert("Error deleting role: " + e.response?.data?.msg); }
   };
 
@@ -113,10 +110,8 @@ export default function SettingsPage() {
     }
   };
 
-  // --- USER ACTIONS ---
   const handleSaveUser = async () => {
     if (!newUser.name || !newUser.email) return alert("Fields required");
-
     const roleTemplate = roles.find(r => r.name === newUser.role);
     const assignedPermissions = roleTemplate ? roleTemplate.permissions : [];
 
@@ -144,7 +139,6 @@ export default function SettingsPage() {
       setIsUserModalOpen(false);
       setNewUser({ name: "", email: "", password: "", role: "Manager" });
     } catch (e) { 
-        console.error(e);
         alert(e.response?.data?.msg || "Error updating user"); 
     }
   };
@@ -175,31 +169,38 @@ export default function SettingsPage() {
         )}
       </div>
 
-      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit mb-8">
+      <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit mb-8 shadow-inner">
         <button onClick={() => setActiveTab('profile')} className={`px-5 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'profile' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Company Profile</button>
         <button onClick={() => setActiveTab('users')} className={`px-5 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'users' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>User Management</button>
         <button onClick={() => setActiveTab('permissions')} className={`px-5 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'permissions' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Role Permissions</button>
       </div>
 
-      {activeTab === 'profile' && <div className="bg-white p-8 rounded-2xl border border-slate-200">Company Settings Placeholder</div>}
+      {activeTab === 'profile' && <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center text-slate-400 font-bold italic">Company Settings Profile Data Placeholder</div>}
 
       {/* USERS TAB */}
       {activeTab === 'users' && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-                <h3 className="font-bold text-slate-800">Users</h3>
-                <button onClick={() => { setIsUserModalOpen(true); setIsEditMode(false); }} className="px-4 py-2 bg-blue-50 text-blue-600 font-bold rounded-lg hover:bg-blue-100 text-sm flex items-center gap-2"><FiPlus /> Add User</button>
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <h3 className="font-bold text-slate-800 flex items-center gap-2"><FiUsers className="text-blue-500"/> System Users</h3>
+                <button onClick={() => { setIsUserModalOpen(true); setIsEditMode(false); }} className="px-4 py-2 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 text-xs flex items-center gap-2 shadow-lg shadow-blue-100 transition-all"><FiPlus /> Add New User</button>
             </div>
             <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-xs"><tr><th className="p-4">Name</th><th className="p-4">Role</th><th className="p-4 text-right">Actions</th></tr></thead>
-                <tbody>
+                <thead className="bg-slate-50 text-slate-500 font-black uppercase text-[10px] tracking-widest border-b">
+                    <tr><th className="p-4">Name & Email</th><th className="p-4">Role</th><th className="p-4 text-right">Actions</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
                     {users.map(u => (
-                        <tr key={u._id} className="border-t border-slate-50">
-                            <td className="p-4 font-bold">{u.name}<br/><span className="text-xs text-slate-400 font-normal">{u.email}</span></td>
-                            <td className="p-4"><span className="bg-slate-100 px-2 py-1 rounded text-xs font-bold">{u.role}</span></td>
-                            <td className="p-4 text-right flex justify-end gap-2">
-                                <button onClick={() => startEditUser(u)} className="text-blue-500"><FiEdit3 /></button>
-                                {u.role !== 'Admin' && <button onClick={() => deleteUser(u._id)} className="text-red-500"><FiTrash2 /></button>}
+                        <tr key={u._id} className="hover:bg-slate-50 transition-colors">
+                            <td className="p-4">
+                                <p className="font-black text-slate-800">{u.name}</p>
+                                <p className="text-[10px] text-slate-400 font-bold uppercase">{u.email}</p>
+                            </td>
+                            <td className="p-4"><span className="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-[10px] font-black uppercase border border-slate-200">{u.role}</span></td>
+                            <td className="p-4 text-right">
+                                <div className="flex justify-end gap-3">
+                                    <button onClick={() => startEditUser(u)} className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"><FiEdit3 /></button>
+                                    {u.role !== 'Admin' && <button onClick={() => deleteUser(u._id)} className="p-2 text-red-400 hover:bg-red-50 rounded-lg transition-colors"><FiTrash2 /></button>}
+                                </div>
                             </td>
                         </tr>
                     ))}
@@ -208,76 +209,101 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* ROLES TAB */}
+      {/* ROLES & PERMISSIONS TAB */}
       {activeTab === 'permissions' && selectedRole && (
         <div className="grid grid-cols-12 gap-8">
             <div className="col-span-3 space-y-3">
-                <div className="flex justify-between items-center mb-2">
-                    <h3 className="text-xs font-bold text-slate-400 uppercase">Roles</h3>
-                    <button onClick={() => setIsRoleModalOpen(true)} className="text-blue-600 hover:bg-blue-50 p-1 rounded"><FiPlus size={16} /></button>
+                <div className="flex justify-between items-center mb-2 px-1">
+                    <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Roles</h3>
+                    <button onClick={() => setIsRoleModalOpen(true)} className="text-blue-600 hover:bg-blue-50 p-1.5 rounded-lg transition-colors"><FiPlus size={18} /></button>
                 </div>
                 {roles.map(role => (
                     <div key={role._id} className="group relative">
-                        <button onClick={() => setSelectedRole(role)} className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all ${selectedRole._id === role._id ? 'bg-slate-800 border-slate-800 text-white font-bold shadow-lg' : 'bg-white border-slate-200 text-slate-600'}`}>
+                        <button 
+                            onClick={() => setSelectedRole(role)} 
+                            className={`w-full flex items-center justify-between p-4 rounded-2xl border text-left transition-all ${
+                                selectedRole._id === role._id 
+                                ? 'bg-slate-900 border-slate-900 text-white font-bold shadow-xl translate-x-1' 
+                                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                            }`}
+                        >
                             <div className="flex items-center gap-3">
-                                {selectedRole._id === role._id ? <FiCheck size={14} className="text-green-400" /> : <FiShield size={14} />}
-                                <span>{role.name}</span>
+                                {selectedRole._id === role._id ? <FiCheck size={14} className="text-emerald-400" /> : <FiShield size={14} className="opacity-40" />}
+                                <span className="text-sm tracking-tight">{role.name}</span>
                             </div>
                         </button>
-                        {!role.isSystem && <button onClick={(e) => { e.stopPropagation(); deleteRole(role._id); }} className="absolute right-2 top-3 text-slate-300 hover:text-red-500 hidden group-hover:block"><FiTrash2 size={14} /></button>}
+                        {!role.isSystem && role.name !== 'Admin' && (
+                            <button onClick={(e) => { e.stopPropagation(); deleteRole(role._id); }} className="absolute -right-2 top-4 bg-white border shadow-sm p-1.5 rounded-full text-slate-300 hover:text-red-500 hidden group-hover:block transition-all"><FiTrash2 size={12} /></button>
+                        )}
                     </div>
                 ))}
             </div>
 
-            <div className="col-span-9 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
-                    <h2 className="text-xl font-bold text-slate-800">Access Control: {selectedRole.name}</h2>
-                    {selectedRole.name === 'Admin' && <span className="bg-amber-100 text-amber-700 px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-2"><FiLock /> Full Access</span>}
+            <div className="col-span-9 bg-white p-8 rounded-3xl border border-slate-200 shadow-sm min-h-[600px]">
+                <div className="flex justify-between items-center mb-8 border-b border-slate-100 pb-6">
+                    <div>
+                        <h2 className="text-2xl font-black text-slate-800">Access Control</h2>
+                        <p className="text-[10px] font-black text-slate-400 uppercase mt-1 tracking-widest">Selected Role: {selectedRole.name}</p>
+                    </div>
+                    {selectedRole.name === 'Admin' && (
+                        <span className="bg-amber-100 text-amber-700 px-4 py-1.5 rounded-full text-[10px] font-black flex items-center gap-2 uppercase tracking-widest border border-amber-200 animate-pulse">
+                            <FiLock /> Full Access
+                        </span>
+                    )}
                 </div>
+                
                 <div className="space-y-6">
                     {SYSTEM_MODULES.map((mod, idx) => {
-                        // 🟢 FIX: Handle Standalone Modules (like Dashboard) that have no groupName
-                        if (!mod.groupName) {
-                            const permKey = mod.key || (mod.href === '/' ? 'dashboard' : mod.href.replace('/', ''));
-                            const isEnabled = selectedRole.permissions.includes('all') || selectedRole.permissions.includes(permKey);
-                            
-                            return (
-                                <div key={`standalone-${idx}`} className="bg-white p-4 rounded-xl border border-blue-100 shadow-sm">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-3">
-                                            <mod.icon className="text-blue-600" />
-                                            <span className="font-bold text-slate-800">{mod.name}</span>
-                                        </div>
-                                        <button 
-                                            onClick={() => togglePermission(permKey)} 
-                                            disabled={selectedRole.name === 'Admin'} 
-                                            className={`w-10 h-6 rounded-full p-1 transition-colors ${isEnabled ? 'bg-blue-600' : 'bg-slate-200'}`}
-                                        >
-                                            <div className={`w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${isEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        }
-
-                        // Original Group Logic
+                        // 🟢 Group/Standalone Key Logic
+                        const groupKey = mod.key || (mod.href ? mod.href.replace('/', '') : mod.groupName?.toLowerCase());
+                        const isGroupEnabled = selectedRole.permissions.includes('all') || selectedRole.permissions.includes(groupKey);
+                        
                         return (
-                            <div key={idx} className="bg-slate-50/50 rounded-xl p-4 border border-slate-100">
-                                <div className="flex items-center gap-2 mb-3 text-slate-700 font-bold"><mod.icon className="text-slate-400" /><span>{mod.groupName}</span></div>
-                                <div className="grid grid-cols-2 gap-3">
-                                    {mod.items.map((subItem) => {
-                                        const permKey = subItem.href.replace('/', '').replace('/', '_'); 
-                                        const isEnabled = selectedRole.permissions.includes('all') || selectedRole.permissions.includes(permKey);
-                                        return (
-                                            <div key={subItem.name} className="flex items-center justify-between bg-white p-3 rounded-lg border border-slate-200">
-                                                <span className={`text-sm font-medium ${isEnabled ? 'text-slate-800' : 'text-slate-400'}`}>{subItem.name}</span>
-                                                <button onClick={() => togglePermission(permKey)} disabled={selectedRole.name === 'Admin'} className={`w-10 h-6 rounded-full p-1 transition-colors ${isEnabled ? 'bg-blue-600' : 'bg-slate-200'}`}>
-                                                    <div className={`w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${isEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
+                            <div key={idx} className={`rounded-3xl border transition-all ${isGroupEnabled ? 'border-blue-100 bg-blue-50/30' : 'border-slate-100 bg-slate-50/50 opacity-60'}`}>
+                                <div className="p-5 flex items-center justify-between border-b border-white/50">
+                                    <div className="flex items-center gap-3">
+                                        <div className={`p-2.5 rounded-xl ${isGroupEnabled ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-400'}`}>
+                                            <mod.icon size={20} />
+                                        </div>
+                                        <div>
+                                            <span className="font-black text-slate-800 uppercase text-xs tracking-wider">{mod.groupName || mod.name}</span>
+                                            <p className="text-[9px] text-slate-400 font-black uppercase mt-0.5">Key: {groupKey}</p>
+                                        </div>
+                                    </div>
+                                    <button 
+                                        onClick={() => togglePermission(groupKey)} 
+                                        disabled={selectedRole.name === 'Admin'} 
+                                        className={`w-12 h-7 rounded-full p-1 transition-all ${isGroupEnabled ? 'bg-blue-600 shadow-lg shadow-blue-100' : 'bg-slate-300'}`}
+                                    >
+                                        <div className={`w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${isGroupEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                                    </button>
                                 </div>
+
+                                {mod.items && (
+                                    <div className="p-5 grid grid-cols-2 gap-4">
+                                        {mod.items.map((subItem) => {
+                                            // 🟢 Item Key Mapping
+                                            const subPermKey = subItem.key || subItem.href.replace('/', '').replace('/', '_'); 
+                                            const isSubEnabled = isGroupEnabled || selectedRole.permissions.includes(subPermKey);
+                                            
+                                            return (
+                                                <div key={subItem.name} className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all ${isSubEnabled ? 'bg-white border-blue-100 shadow-sm' : 'bg-slate-100/30 border-transparent'}`}>
+                                                    <div className="flex items-center gap-2">
+                                                        <subItem.icon size={14} className={isSubEnabled ? 'text-blue-500' : 'text-slate-400'} />
+                                                        <span className={`text-[10px] font-black uppercase tracking-tight ${isSubEnabled ? 'text-slate-800' : 'text-slate-400'}`}>{subItem.name}</span>
+                                                    </div>
+                                                    <button 
+                                                        onClick={() => togglePermission(subPermKey)} 
+                                                        disabled={selectedRole.name === 'Admin' || isGroupEnabled} 
+                                                        className={`w-8 h-5 rounded-full p-0.5 transition-colors ${isSubEnabled ? 'bg-emerald-500' : 'bg-slate-200'}`}
+                                                    >
+                                                        <div className={`w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${isSubEnabled ? 'translate-x-3' : 'translate-x-0'}`} />
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                             </div>
                         );
                     })}
@@ -288,32 +314,50 @@ export default function SettingsPage() {
 
       {/* MODALS */}
       {isUserModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-            <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm animate-in zoom-in-95">
-                <h3 className="text-lg font-bold mb-4">{isEditMode ? 'Edit User' : 'Add New User'}</h3>
-                <input type="text" placeholder="Name" className="w-full p-3 border rounded-lg mb-3" value={newUser.name} onChange={e => setNewUser({...newUser, name: e.target.value})} />
-                <input type="email" placeholder="Email" className="w-full p-3 border rounded-lg mb-3" value={newUser.email} onChange={e => setNewUser({...newUser, email: e.target.value})} />
-                <input type="password" placeholder="Password" className="w-full p-3 border rounded-lg mb-3" value={newUser.password} onChange={e => setNewUser({...newUser, password: e.target.value})} />
-                <select className="w-full p-3 border rounded-lg mb-6" value={newUser.role} onChange={e => setNewUser({...newUser, role: e.target.value})}>
-                    {roles.map(r => <option key={r._id} value={r.name}>{r.name}</option>)}
-                </select>
-                <div className="flex gap-2">
-                    <button onClick={() => setIsUserModalOpen(false)} className="flex-1 py-2 text-slate-500 font-bold">Cancel</button>
-                    <button onClick={handleSaveUser} className="flex-1 py-2 bg-blue-600 text-white rounded-lg font-bold">Save</button>
+        <div className="fixed inset-0 bg-slate-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm animate-in fade-in">
+            <div className="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-md border border-slate-100">
+                <div className="flex justify-between items-center mb-6">
+                    <h3 className="text-xl font-black text-slate-800 uppercase tracking-tight">{isEditMode ? 'Edit Profile' : 'Add New User'}</h3>
+                    <button onClick={() => setIsUserModalOpen(false)} className="text-slate-300 hover:text-slate-600 transition-colors"><FiX size={24}/></button>
                 </div>
+                <div className="space-y-4">
+                    <div className="relative">
+                        <FiUser className="absolute left-4 top-4 text-slate-300" />
+                        <input type="text" placeholder="Full Name" className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-blue-50 transition-all" value={newUser.name} onChange={e => setNewUser({...newUser, name: e.target.value})} />
+                    </div>
+                    <div className="relative">
+                        <FiGrid className="absolute left-4 top-4 text-slate-300" />
+                        <input type="email" placeholder="Email Address" className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-blue-50 transition-all" value={newUser.email} onChange={e => setNewUser({...newUser, email: e.target.value})} />
+                    </div>
+                    <div className="relative">
+                        <FiLock className="absolute left-4 top-4 text-slate-300" />
+                        <input type="password" placeholder={isEditMode ? "Change Password (Optional)" : "Password"} className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-blue-50 transition-all" value={newUser.password} onChange={e => setNewUser({...newUser, password: e.target.value})} />
+                    </div>
+                    <div className="relative">
+                        <FiShield className="absolute left-4 top-4 text-slate-300" />
+                        <select className="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-blue-50 appearance-none transition-all" value={newUser.role} onChange={e => setNewUser({...newUser, role: e.target.value})}>
+                            {roles.map(r => <option key={r._id} value={r.name}>{r.name}</option>)}
+                        </select>
+                    </div>
+                </div>
+                <button onClick={handleSaveUser} className="w-full mt-8 py-4 bg-slate-900 text-white font-black uppercase text-xs tracking-widest rounded-2xl hover:bg-black shadow-xl shadow-slate-200 transition-all active:scale-95">
+                    {isEditMode ? 'Update User Access' : 'Create Account'}
+                </button>
             </div>
         </div>
       )}
 
       {isRoleModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-            <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm animate-in zoom-in-95">
-                <h3 className="text-lg font-bold mb-4">Create New Role</h3>
-                <input type="text" placeholder="Role Name" className="w-full p-3 border rounded-lg mb-4" value={newRoleName} onChange={e => setNewRoleName(e.target.value)} />
-                <div className="flex gap-2">
-                    <button onClick={() => setIsRoleModalOpen(false)} className="flex-1 py-2 text-slate-500 font-bold">Cancel</button>
-                    <button onClick={createRole} className="flex-1 py-2 bg-slate-900 text-white rounded-lg font-bold">Create</button>
+        <div className="fixed inset-0 bg-slate-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm animate-in fade-in">
+            <div className="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-md border border-slate-100">
+                <div className="flex justify-between items-center mb-6">
+                    <h3 className="text-xl font-black text-slate-800 uppercase tracking-tight">Create Role</h3>
+                    <button onClick={() => setIsRoleModalOpen(false)} className="text-slate-300 hover:text-slate-600 transition-colors"><FiX size={24}/></button>
                 </div>
+                <input type="text" placeholder="Role Designation (e.g. Supervisor)" className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl font-bold text-sm outline-none focus:ring-4 focus:ring-blue-50 transition-all mb-6" value={newRoleName} onChange={e => setNewRoleName(e.target.value)} />
+                <button onClick={createRole} className="w-full py-4 bg-blue-600 text-white font-black uppercase text-xs tracking-widest rounded-2xl hover:bg-blue-700 shadow-xl shadow-blue-100 transition-all active:scale-95">
+                    Initialize Role
+                </button>
             </div>
         </div>
       )}

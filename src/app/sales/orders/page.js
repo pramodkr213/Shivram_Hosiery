@@ -6,7 +6,8 @@ import AuthGuard from '@/components/AuthGuard';
 import {
   FiPlus, FiTrash2, FiSave, FiUser, FiBox, 
   FiArrowLeft, FiCheckCircle, FiAlertCircle, 
-  FiArrowDownCircle, FiClock, FiTruck, FiShoppingCart, FiCalendar
+  FiArrowDownCircle, FiClock, FiTruck, FiShoppingCart, FiCalendar,
+  FiMapPin, FiFileText, FiSearch // 🟢 Added FiSearch Icon
 } from "react-icons/fi";
 
 // SUB-COMPONENT: DETAILED ITEM CARD
@@ -78,7 +79,6 @@ const OrderItemCard = ({ index, item, onChange, onRemove, productList }) => {
             <input 
                 type="number"
                 value={item.qtyOrdered}
-                // 🟢 FIXED: Allows empty input during typing to prevent "0123" issue
                 onChange={(e) => onChange(index, "qtyOrdered", e.target.value === "" ? "" : Number(e.target.value))}
                 className="w-full bg-white border border-blue-200 text-slate-900 font-bold text-center rounded-lg px-2 py-2 focus:ring-2 focus:ring-blue-500 outline-none"
             />
@@ -88,7 +88,6 @@ const OrderItemCard = ({ index, item, onChange, onRemove, productList }) => {
             <input 
                 type="number"
                 value={item.unitPrice}
-                // 🟢 FIXED: Allows empty input during typing
                 onChange={(e) => onChange(index, "unitPrice", e.target.value === "" ? "" : Number(e.target.value))}
                 className="w-full bg-white border border-emerald-200 text-slate-900 font-bold text-right rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none"
             />
@@ -114,6 +113,7 @@ export default function NewOrderPage() {
   const [allClients, setAllClients] = useState([]);
   const [wonLeads, setWonLeads] = useState([]);
   const [clientQuotes, setClientQuotes] = useState([]);
+  const [historySearch, setHistorySearch] = useState(""); // 🟢 State for History Search
 
   // Form State
   const [formData, setFormData] = useState({
@@ -122,7 +122,13 @@ export default function NewOrderPage() {
     deliveryDate: new Date().toISOString().split("T")[0],
     priority: "Medium",
     advanceReceived: false,
-    advanceAmount: "", // 🟢 FIXED: Initialized as empty string
+    advanceAmount: "",
+    billToAddress: "",
+    shippingAddress: "",
+    contactPerson: "",
+    billingContact: "",
+    paymentTerms: "30 Days",
+    remarks: "", 
     items: [
         { productName: "", category: "", subCategory: "", fabricType: "", color: "", qtyOrdered: 1, unitPrice: "", promiseDate: "" }
     ], 
@@ -145,6 +151,38 @@ export default function NewOrderPage() {
   };
 
   useEffect(() => { fetchInitData(); }, []);
+
+  // Filtered Orders Logic
+  const filteredOrders = useMemo(() => {
+    if (!historySearch) return orders;
+    return orders.filter(o => 
+      o.orderId?.toLowerCase().includes(historySearch.toLowerCase()) ||
+      o.customerName?.toLowerCase().includes(historySearch.toLowerCase()) ||
+      o.remarks?.toLowerCase().includes(historySearch.toLowerCase())
+    );
+  }, [orders, historySearch]);
+
+  // AUTO-FILL CLIENT DETAILS EFFECT
+  useEffect(() => {
+    const fetchClientDetails = async () => {
+      if (!formData.customerId) return;
+      try {
+        const res = await api.get(`/sales/clients/${formData.customerId}`);
+        const client = res.data;
+        setFormData(prev => ({
+          ...prev,
+          billToAddress: client.billToAddress || "",
+          shippingAddress: client.address || "",
+          contactPerson: client.contactPerson || "",
+          billingContact: client.billingContact || "",
+          paymentTerms: client.paymentTerms || "30 Days",
+        }));
+      } catch (error) {
+        console.error("Error fetching client details", error);
+      }
+    };
+    fetchClientDetails();
+  }, [formData.customerId]);
 
   const financials = useMemo(() => {
     const subTotal = formData.items.reduce((acc, item) => acc + ((Number(item.qtyOrdered) || 0) * (Number(item.unitPrice) || 0)), 0);
@@ -225,11 +263,11 @@ export default function NewOrderPage() {
     setLoading(true);
     setStatus({ type: "", msg: "" });
 
-    // 🟢 CLEAN PAYLOAD: Convert empty strings back to 0 for the database
     const payload = {
         ...formData,
         customerId: formData.customerId || null,
         advanceAmount: Number(formData.advanceAmount) || 0,
+        remarks: formData.remarks, 
         items: formData.items.map(item => ({
             ...item,
             qtyOrdered: Number(item.qtyOrdered) || 0,
@@ -241,15 +279,30 @@ export default function NewOrderPage() {
       const res = await api.post("/sales/orders", payload);
       if (res.data.success) {
         if (payload.customerId) {
-            try { await api.put(`/sales/clients/${payload.customerId}`, { status: 'Customer' }); } catch (e) {}
+            try { 
+                await api.put(`/sales/clients/${payload.customerId}`, { 
+                    status: 'Customer',
+                    billToAddress: formData.billToAddress,
+                    address: formData.shippingAddress,
+                    contactPerson: formData.contactPerson,
+                    billingContact: formData.billingContact,
+                    paymentTerms: formData.paymentTerms,
+                    remarks: formData.remarks 
+                }); 
+            } catch (e) { console.error("Client master update failed", e); }
         }
-        alert(`✅ Order #${res.data.order.orderId} Created!`);
+        
+        alert(`✅ Order #${res.data.order.orderId} Created & Client Master Updated!`);
         
         setFormData({
           customerName: "", customerId: "",
           deliveryDate: new Date().toISOString().split("T")[0],
           priority: "Medium",
           advanceReceived: false, advanceAmount: "",
+          billToAddress: "", shippingAddress: "",
+          contactPerson: "", billingContact: "",
+          paymentTerms: "30 Days",
+          remarks: "", 
           items: [{ productName: "", category: "", subCategory: "", fabricType: "", color: "", qtyOrdered: 1, unitPrice: "", promiseDate: "" }],
         });
         setClientQuotes([]);
@@ -281,6 +334,7 @@ export default function NewOrderPage() {
 
       <form onSubmit={handleSubmit} className="space-y-8">
         
+        {/* CUSTOMER INFORMATION */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
             <h3 className="font-bold text-slate-800 mb-6 flex items-center gap-2"><div className="p-2 bg-blue-50 text-blue-600 rounded-lg"><FiUser /></div> Customer Information</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -323,6 +377,7 @@ export default function NewOrderPage() {
             </div>
         </div>
 
+        {/* ORDER ITEMS */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
             <div className="flex justify-between items-center mb-6">
                 <h3 className="font-bold text-slate-800 flex items-center gap-2"><div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><FiBox /></div> Order Items</h3>
@@ -333,6 +388,67 @@ export default function NewOrderPage() {
                     <OrderItemCard key={index} index={index} item={item} onChange={handleItemChange} onRemove={removeItem} productList={products} />
                 ))}
             </div>
+        </div>
+
+        {/* COMMERCIALS & LOCATION */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 className="font-bold text-slate-800 mb-6 flex items-center gap-2">
+                <div className="p-2 bg-purple-50 text-purple-600 rounded-lg"><FiMapPin /></div> 
+                Commercials & Location
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="col-span-2">
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Billing Address</label>
+                    <textarea 
+                        value={formData.billToAddress} 
+                        onChange={(e) => setFormData({...formData, billToAddress: e.target.value})}
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-blue-100 outline-none"
+                        rows="2" placeholder="Full billing address..."
+                    />
+                </div>
+                <div className="col-span-2">
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Shipping Address</label>
+                    <textarea 
+                        value={formData.shippingAddress} 
+                        onChange={(e) => setFormData({...formData, shippingAddress: e.target.value})}
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-blue-100 outline-none"
+                        rows="2" placeholder="Shipping destination..."
+                    />
+                </div>
+                <div>
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Contact Person</label>
+                    <input 
+                        type="text" value={formData.contactPerson} 
+                        onChange={(e) => setFormData({...formData, contactPerson: e.target.value})}
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-blue-100 outline-none"
+                        placeholder="Name of contact..."
+                    />
+                </div>
+                <div>
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Billing Phone</label>
+                    <input 
+                        type="text" value={formData.billingContact} 
+                        onChange={(e) => setFormData({...formData, billingContact: e.target.value})}
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-blue-100 outline-none"
+                        placeholder="Contact number..."
+                    />
+                </div>
+            </div>
+        </div>
+
+        {/* ORDER REMARKS */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <div className="p-2 bg-blue-50 text-blue-600 rounded-lg"><FiFileText /></div> 
+                Order Remarks / Instructions
+            </h3>
+            <textarea 
+                value={formData.remarks} 
+                onChange={(e) => setFormData({...formData, remarks: e.target.value})}
+                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-blue-100"
+                rows="3" 
+                placeholder="Enter any special production notes, packaging instructions, or dispatch remarks here..."
+            />
         </div>
 
         <div className="flex flex-col md:flex-row justify-end gap-6">
@@ -355,7 +471,6 @@ export default function NewOrderPage() {
                             <input 
                                 type="number" 
                                 value={formData.advanceAmount}
-                                // 🟢 FIXED: Handle as string during typing to allow full deletion and prevent leading zeros
                                 onChange={(e) => setFormData({...formData, advanceAmount: e.target.value === "" ? "" : Number(e.target.value)})}
                                 className="w-full pl-8 p-2.5 bg-white border border-orange-200 rounded-lg font-bold text-orange-900 outline-none focus:ring-2 focus:ring-orange-300"
                                 placeholder="0"
@@ -378,31 +493,88 @@ export default function NewOrderPage() {
         </div>
       </form>
 
+      {/* 🟢 UPDATED ORDER HISTORY TABLE WITH SEARCH & REMARKS */}
       <div className="border-t border-slate-200 pt-10 mt-10">
-        <h2 className="text-xl font-extrabold text-slate-900 mb-6 flex items-center gap-2"><FiClock className="text-slate-400" /> Recent Order History</h2>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+            <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <FiClock className="text-slate-400" /> Recent Order History
+            </h2>
+            <div className="relative w-full md:w-72">
+                <FiSearch className="absolute left-3 top-3 text-slate-400" />
+                <input 
+                    type="text" 
+                    placeholder="Search ID, Customer or Notes..." 
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-100 outline-none font-medium"
+                />
+            </div>
+        </div>
+
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-xs border-b border-slate-200">
-                <tr><th className="p-4">Order ID</th><th className="p-4">Customer</th><th className="p-4">Date</th><th className="p-4">Status</th><th className="p-4 text-center">Items</th><th className="p-4">Priority</th><th className="p-4 text-right">Total</th></tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {orders.length > 0 ? (
-                    orders.map((order) => (
-                      <tr key={order._id} className="hover:bg-slate-50 transition-colors">
-                        <td className="p-4 font-bold text-blue-600">{order.orderId}</td>
-                        <td className="p-4 font-bold text-slate-800">{order.customerName}</td>
-                        <td className="p-4 text-slate-500">{new Date(order.createdAt).toLocaleDateString()}</td>
-                        <td className="p-4"><span className={`px-2 py-1 rounded text-xs font-bold border ${order.status === 'Production_Queued' ? 'bg-purple-50 text-purple-700 border-purple-200' : order.status === 'Ready_Dispatch' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :'bg-slate-100 text-slate-600 border-slate-200'}`}>{order.status}</span></td>
-                        <td className="p-4 text-center font-mono font-bold text-slate-600">{order.items?.length || 0}</td>
-                        <td className="p-4"><span className={`px-2 py-1 rounded-full text-[10px] uppercase font-bold ${order.priority === 'High' ? 'bg-red-100 text-red-700' : order.priority === 'Low' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-700'}`}>{order.priority}</span></td>
-                        <td className="p-4 font-bold text-slate-900 text-right">₹{order.grandTotal ? order.grandTotal.toLocaleString() : '0'}</td>
-                      </tr>
-                    ))
-                ) : (
-                    <tr><td colSpan="7" className="p-8 text-center text-slate-400">No orders found.</td></tr>
-                )}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                <tbody className="divide-y divide-slate-100">
+  {filteredOrders.length > 0 ? (
+    filteredOrders.map((order) => (
+      <tr key={order._id} className="hover:bg-slate-50 transition-colors">
+        <td className="p-4 font-bold text-blue-600">{order.orderId}</td>
+        <td className="p-4 font-bold text-slate-800">{order.customerName}</td>
+        <td className="p-4 text-slate-500 whitespace-nowrap">{new Date(order.createdAt).toLocaleDateString()}</td>
+        <td className="p-4">
+          <span className={`px-2 py-1 rounded text-xs font-bold border whitespace-nowrap ${order.status === 'Production_Queued' ? 'bg-purple-50 text-purple-700 border-purple-200' : order.status === 'Ready_Dispatch' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+            {order.status}
+          </span>
+        </td>
+        <td className="p-4 text-xs text-slate-500 max-w-[150px]">
+          <p className="truncate" title={order.remarks}>{order.remarks || <span className="text-slate-300 italic">No notes</span>}</p>
+        </td>
+        <td className="p-4 text-center font-mono font-bold text-slate-600">{order.items?.length || 0}</td>
+        <td className="p-4">
+          <span className={`px-2 py-1 rounded-full text-[10px] uppercase font-bold ${order.priority === 'High' ? 'bg-red-100 text-red-700' : order.priority === 'Low' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-700'}`}>
+            {order.priority}
+          </span>
+        </td>
+        <td className="p-4 font-bold text-slate-900 text-right">₹{order.grandTotal ? order.grandTotal.toLocaleString() : '0'}</td>
+      </tr>
+    ))
+  ) : (
+    <tr>
+      <td colSpan="8" className="p-8 text-center text-slate-400 font-medium">No orders found matching your search.</td>
+    </tr>
+  )}
+</tbody>
+                <tbody className="divide-y divide-slate-100">
+                    {filteredOrders.length > 0 ? (
+                        filteredOrders.map((order) => (
+                        <tr key={order._id} className="hover:bg-slate-50 transition-colors">
+                            <td className="p-4 font-bold text-blue-600">{order.orderId}</td>
+                            <td className="p-4 font-bold text-slate-800">{order.customerName}</td>
+                            <td className="p-4 text-slate-500 whitespace-nowrap">{new Date(order.createdAt).toLocaleDateString()}</td>
+                            <td className="p-4">
+                                <span className={`px-2 py-1 rounded text-xs font-bold border whitespace-nowrap ${order.status === 'Production_Queued' ? 'bg-purple-50 text-purple-700 border-purple-200' : order.status === 'Ready_Dispatch' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :'bg-slate-100 text-slate-600 border-slate-200'}`}>
+                                    {order.status}
+                                </span>
+                            </td>
+                            {/* 🟢 Remarks Cell */}
+                            <td className="p-4 text-xs text-slate-500 max-w-[150px]">
+                                <p className="truncate" title={order.remarks}>{order.remarks || <span className="text-slate-300 italic">No notes</span>}</p>
+                            </td>
+                            <td className="p-4 text-center font-mono font-bold text-slate-600">{order.items?.length || 0}</td>
+                            <td className="p-4">
+                                <span className={`px-2 py-1 rounded-full text-[10px] uppercase font-bold ${order.priority === 'High' ? 'bg-red-100 text-red-700' : order.priority === 'Low' ? 'bg-slate-100 text-slate-600' : 'bg-blue-50 text-blue-700'}`}>
+                                    {order.priority}
+                                </span>
+                            </td>
+                            <td className="p-4 font-bold text-slate-900 text-right">₹{order.grandTotal ? order.grandTotal.toLocaleString() : '0'}</td>
+                        </tr>
+                        ))
+                    ) : (
+                        <tr><td colSpan="8" className="p-8 text-center text-slate-400 font-medium">No orders found matching your search.</td></tr>
+                    )}
+                </tbody>
+                </table>
+            </div>
         </div>
       </div>
     </div>

@@ -386,7 +386,7 @@ export default function LogisticsPage() {
   );
 
   return (
-    <AuthGuard requiredPermission="logistics">
+    <AuthGuard requiredPermission="sales">
       <div className="p-6 bg-white min-h-screen animate-in fade-in">
         {/* Header with Tab Navigation */}
         <div className="flex justify-between items-end border-b border-slate-200 pb-6 mb-6">

@@ -112,7 +112,7 @@ const [formData, setFormData] = useState({
       setVendors(vRes.data);
       setMaterials(mRes.data);
       setProducts(pRes.data);
-      setPendingTrades(tRes.data);
+      setPendingTrades(Array.isArray(tRes.data) ? tRes.data : []);
     } catch (e) {
       console.error(e);
     }
@@ -120,6 +120,7 @@ const [formData, setFormData] = useState({
 
   // 1. LOGIC: IDENTIFY CRITICAL STOCK
   const criticalMaterials = useMemo(() => {
+    if (!Array.isArray(materials)) return [];
     return materials.filter((m) => {
       const current = m.stock?.current || 0;
       const safety = m.safetyStock || 0;
@@ -128,26 +129,21 @@ const [formData, setFormData] = useState({
   }, [materials]);
 
   const calculateTotal = () => {
-    // 1. Calculate the Subtotal by summing up (Qty * Price) for every item in the list
     const subtotal = formData.items.reduce((acc, item) => {
       const qty = Number(item.qty || 0);
       const price = Number(item.unitPrice || 0);
       return acc + (qty * price);
     }, 0);
   
-    // 2. Get global percentages from formData
     const disc = Number(formData.discountPercent || 0);
     const gst = Number(formData.gstPercent || 0);
   
-    // 3. Apply the Discount to the subtotal
     const discountAmount = subtotal * (disc / 100);
     const taxableAmount = subtotal - discountAmount;
-  
-    // 4. Add GST to the taxable amount
     const finalTotal = taxableAmount + (taxableAmount * (gst / 100));
     
-    // Return formatted string for display
-    return finalTotal.toFixed(2);
+    // 🎯 FIX: Return a raw number for logic, use .toFixed(2) only in the JSX display
+    return finalTotal; 
   };
 
   // 2. ACTION: PRE-FILL FORM FOR RESTOCKING (🟢 UPDATED TO SCROLL TO TOP)
@@ -233,31 +229,42 @@ const [formData, setFormData] = useState({
   const handlePurchase = async (e) => {
     if (e) e.preventDefault();
     
-    // 🛡️ Validation: Check the array, not the top-level itemId
     const isListValid = formData.items.every(item => item.itemId && Number(item.qty) > 0);
     
     if (!formData.vendor) return alert("Please select a vendor.");
     if (!selectedJobId && !isListValid) {
       return alert("Please ensure all items have a name and quantity selected.");
     }
-
+  
     setIsProcessingPurchase(true);
     try {
       if (selectedJobId) {
-        // Trading PO Path
         await api.post("/procurement/create-trading-po", {
           jobId: selectedJobId,
           vendorId: formData.vendor,
-          costPerUnit: Number(formData.items[0].unitPrice), // Uses first item in array
+          costPerUnit: Number(formData.items[0].unitPrice),
         });
         alert("Trading PO Created! 🚀");
       } else {
-        // 🎯 Standard Multi-Product PO Path
-        // This sends { vendor, items: [...], discountPercent, gstPercent }
-        await api.post("/procurement/purchase", formData);
+        // 🎯 THE FIX: Construct the specific payload the backend requires
+        const payload = {
+          vendorId: formData.vendor, // Backend maps this to vendor_id
+          items: formData.items.map(item => ({
+            itemId: item.itemId,
+            itemName: item.searchQuery,
+            itemType: item.itemType,
+            qty: Number(item.qty),      // Ensure it's a number
+            rate: Number(item.unitPrice) // Ensure it's a number
+          })),
+          discountPercent: Number(formData.discountPercent || 0),
+          gstPercent: Number(formData.gstPercent || 18),
+          totalAmount: Number(calculateTotal()) // 🎯 Fixes the NaN error
+        };
+  
+        await api.post("/procurement/purchase", payload);
         alert("Purchase Order Created Successfully! ✅");
       }
-
+  
       // RESET STATE
       setSelectedJobId(null);
       setFormData({
@@ -267,11 +274,10 @@ const [formData, setFormData] = useState({
         items: [{ itemId: "", itemType: "Raw Material", qty: "", unitPrice: "", searchQuery: "" }]
       });
       fetchData();
-
+  
     } catch (error) {
-      // 🎯 Fix: Log the ACTUAL error response so it's not {} in console
-      console.error("Purchase Error Details:", error.response?.data || error.message);
-      alert("Error: " + (error.response?.data?.msg || "Item not found. Please re-select the item."));
+      console.error("Purchase Error:", error.response?.data || error.message);
+      alert("Error: " + (error.response?.data?.msg || "Validation failed. Check all fields."));
     } finally {
       setIsProcessingPurchase(false);
     }
@@ -532,7 +538,7 @@ const [formData, setFormData] = useState({
       Total Payable (Incl. GST)
     </span>
     <span className="text-2xl font-black text-slate-900">
-      ₹{calculateTotal()}
+      ₹{calculateTotal().toFixed(2)}
     </span>
   </div>
 
@@ -653,7 +659,7 @@ const [formData, setFormData] = useState({
         {/* 🟢 3. NOTIFICATION & ALERT SECTIONS (MOVED TO BOTTOM) */}
         <div className="space-y-8 pt-6 border-t border-slate-100">
           {/* PENDING FULL-BUY REQUESTS */}
-          {pendingTrades.length > 0 && (
+          {Array.isArray(pendingTrades) && pendingTrades.length > 0 && (
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden animate-in slide-in-from-top-4">
               <div className="bg-purple-50 px-6 py-4 border-b border-purple-100 flex items-center justify-between">
                 <h3 className="font-bold text-lg text-purple-900 flex items-center gap-2">

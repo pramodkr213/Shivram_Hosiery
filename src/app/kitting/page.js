@@ -5,7 +5,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { 
   FiPackage, FiScissors, FiPlus, FiTrash2, FiSearch, FiX, FiPrinter, 
-  FiDownload, FiClock, FiFileText, FiList, FiEye, FiCheckCircle
+  FiDownload, FiClock, FiFileText, FiList, FiEye, FiCheckCircle, FiRefreshCw
 } from "react-icons/fi";
 
 export default function KittingPage() {
@@ -37,8 +37,8 @@ export default function KittingPage() {
     fetchData();
   }, [activeTab]); 
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async (refreshJobId = null) => {
+    if (!refreshJobId) setLoading(true);
     try {
       const [jobsRes, materialsRes, vendorsRes, historyRes] = await Promise.allSettled([
           api.get("/production/kitting"),
@@ -47,10 +47,29 @@ export default function KittingPage() {
           api.get("/production/kitting/history") 
       ]);
 
-      if (jobsRes.status === 'fulfilled') setJobs(jobsRes.value.data);
-      if (materialsRes.status === 'fulfilled') setAllMaterials(materialsRes.value.data);
+      let latestJobs = [];
+      if (jobsRes.status === 'fulfilled') {
+          latestJobs = jobsRes.value.data;
+          setJobs(latestJobs);
+      }
+      
+      let liveMats = [];
+      if (materialsRes.status === 'fulfilled') {
+          liveMats = materialsRes.value.data;
+          setAllMaterials(liveMats);
+      }
+      
       if (vendorsRes.status === 'fulfilled') setVendors(vendorsRes.value.data);
       if (historyRes.status === 'fulfilled') setHistoryJobs(historyRes.value.data);
+
+      if (refreshJobId) {
+          const updatedJob = latestJobs.find(j => j.jobId === refreshJobId);
+          if (updatedJob) {
+              calculateRemainingBOM(updatedJob, liveMats);
+          } else {
+              setSelectedJob(null);
+          }
+      }
     } catch (error) {
       console.error("Error loading data:", error);
     } finally {
@@ -58,33 +77,58 @@ export default function KittingPage() {
     }
   };
 
-  const openJobSheet = (job) => {
+  const calculateRemainingBOM = (job, liveMaterialsList) => {
     setSelectedJob(job);
+    const sourceBOM = (job.productId?.bom || []);
+    const alreadyIssuedMap = {};
+    (job.issuedMaterials || []).forEach(log => {
+        const id = log.materialId?.toString();
+        alreadyIssuedMap[id] = (alreadyIssuedMap[id] || 0) + Number(log.qtyIssued || 0);
+    });
+
+    const updatedBOM = sourceBOM.map(item => {
+        const matId = item.material?._id || item.materialId;
+        const liveMat = liveMaterialsList.find(m => m._id === matId);
+        const unitConsumption = Number(item.qtyRequired || item.qty || item.quantity || item.consumption || 0);
+        const totalTarget = Number((unitConsumption * job.totalQty).toFixed(2));
+        const issuedSoFar = alreadyIssuedMap[matId] || 0;
+        const remainingRequired = Math.max(0, totalTarget - issuedSoFar);
+
+        return {
+            materialId: matId,
+            materialName: liveMat?.name || item.materialName || "Unknown",
+            unit: liveMat?.unit || item.unit || "Units",
+            currentStock: liveMat?.stock?.current || 0,
+            batches: liveMat?.stock?.batches || [],
+            requiredQty: remainingRequired, 
+            issueQty: 0,
+            selectedLot: "" 
+        };
+    });
+
+    (job.customBOM || []).forEach(customItem => {
+        if (!updatedBOM.some(i => i.materialId === customItem.materialId)) {
+            const liveMat = liveMaterialsList.find(m => m._id === customItem.materialId);
+            const issuedSoFar = alreadyIssuedMap[customItem.materialId] || 0;
+            const remainingRequired = Math.max(0, Number(customItem.requiredQty || 0) - issuedSoFar);
+            updatedBOM.push({
+                ...customItem,
+                currentStock: liveMat?.stock?.current || 0,
+                batches: liveMat?.stock?.batches || [],
+                requiredQty: remainingRequired,
+                issueQty: 0,
+                selectedLot: ""
+            });
+        }
+    });
+    setCustomBOM(updatedBOM);
+  };
+
+  const openJobSheet = (job) => {
     setIssuedToId("");
     setManualReceiver("");
     setRemarks("");
-
-    let initialBOM = [];
-    if (job.customBOM && job.customBOM.length > 0) {
-        initialBOM = JSON.parse(JSON.stringify(job.customBOM));
-    } else if (job.productId?.bom) {
-        initialBOM = job.productId.bom.map(item => {
-            const unitConsumption = Number(item.qtyRequired || item.qty || item.quantity || item.consumption || 0);
-            const jobTargetQty = Number(job.totalQty || 0);
-            const totalRequired = Number((unitConsumption * jobTargetQty).toFixed(2));
-            return {
-                materialId: item.material?._id,
-                materialName: item.material?.name || "Unknown",
-                unit: item.material?.unit || "Units",
-                currentStock: item.material?.stock?.current || 0,
-                batches: item.material?.stock?.batches || [],
-                requiredQty: totalRequired, 
-                issueQty: 0,
-                selectedLot: "" 
-            };
-        });
-    }
-    setCustomBOM(initialBOM);
+    calculateRemainingBOM(job, allMaterials);
   };
 
   const generatePDF = (data, download = false) => {
@@ -95,30 +139,15 @@ export default function KittingPage() {
     doc.text(`Date: ${new Date().toLocaleString()}`, 140, 35);
     doc.text(`Issued To: ${data.issuedTo}`, 14, 42);
     doc.text(`Issuer: ${data.issuerName}`, 140, 42);
-    
     const tableColumn = ["Material Name", "Lot / Batch", "Qty Issued"];
     const tableRows = data.items.map(item => [item.materialName, item.lotNumber || "FIFO", item.issueQty]);
-    
-    autoTable(doc, { 
-        head: [tableColumn], 
-        body: tableRows, 
-        startY: 50, 
-        theme: 'grid', 
-        headStyles: { fillColor: [22, 163, 74] } 
-    });
-
+    autoTable(doc, { head: [tableColumn], body: tableRows, startY: 50, theme: 'grid', headStyles: { fillColor: [22, 163, 74] } });
     const finalY = doc.lastAutoTable.finalY + 10;
     doc.text(`Remarks: ${data.remarks || "N/A"}`, 14, finalY);
     doc.text("__________________", 14, finalY + 20); doc.text("Receiver Sign", 14, finalY + 25);
     doc.text("__________________", 140, finalY + 20); doc.text("Store Manager Sign", 140, finalY + 25);
-    
-    if (download) {
-        doc.save(`Issue_Slip_${data.jobId}.pdf`);
-    } else {
-        const blob = doc.output('blob');
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank');
-    }
+    if (download) { doc.save(`Issue_Slip_${data.jobId}.pdf`); } 
+    else { const blob = doc.output('blob'); const url = URL.createObjectURL(blob); window.open(url, '_blank'); }
   };
 
   const handleValueChange = (index, field, value) => {
@@ -140,13 +169,13 @@ export default function KittingPage() {
   const handleSubmit = async (sendToFloor) => {
     const receiver = issuedToType === 'Vendor' ? issuedToId : manualReceiver;
     if (!receiver) return alert("Please specify who you are issuing to.");
-    const materialsToIssue = customBOM.filter(item => item.issueQty > 0).map(item => ({
+    const materialsToIssue = customBOM.filter(item => Number(item.issueQty) > 0).map(item => ({
         materialId: item.materialId, materialName: item.materialName,
-        issueQty: item.issueQty, lotNumber: item.selectedLot, 
-        issuedTo: receiver, remarks
+        issueQty: Number(item.issueQty), lotNumber: item.selectedLot, issuedTo: receiver, remarks
     }));
     if (materialsToIssue.length === 0 && !sendToFloor) return alert("Please enter quantities to issue.");
-    if (confirm(sendToFloor ? "Confirm Issue & SEND TO CUTTING FLOOR?" : "Confirm Partial Issue (Keep in Store)?")) {
+    
+    if (confirm(sendToFloor ? "Confirm Issue & SEND TO CUTTING FLOOR?" : "Confirm Partial Issue (Save & Return to List)?")) {
         setIsSubmitting(true);
         try {
             await api.post("/production/kitting/issue", {
@@ -157,7 +186,11 @@ export default function KittingPage() {
             const pdfData = { jobId: selectedJob.jobId, issuedTo: receiver, issuerName: "Pramod", remarks, items: materialsToIssue };
             setPdfPreviewData(pdfData);
             setShowPdfModal(true);
-            fetchData(); 
+            
+            // 🎯 FIXED: Refresh main list and exit the BOM sheet immediately
+            await fetchData(); 
+            setSelectedJob(null); 
+            
         } catch (error) { alert("Error: " + (error.response?.data?.msg || error.message)); } 
         finally { setIsSubmitting(false); }
     }
@@ -190,14 +223,17 @@ export default function KittingPage() {
         <div className="flex-1 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col mb-4">
              <div className="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
                  <h3 className="font-bold text-slate-700 flex items-center gap-2"><FiPackage /> Bill of Materials (BOM)</h3>
-                 <button onClick={() => setIsMaterialModalOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700 shadow-md transition-all"><FiPlus /> Add Material</button>
+                 <div className="flex gap-2">
+                    <button onClick={() => fetchData(selectedJob.jobId)} className="p-2 text-slate-400 hover:text-blue-600"><FiRefreshCw className={loading ? "animate-spin" : ""} /></button>
+                    <button onClick={() => setIsMaterialModalOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700 shadow-md transition-all"><FiPlus /> Add Material</button>
+                 </div>
              </div>
              <div className="flex-1 overflow-auto">
                 <table className="w-full text-left border-collapse">
                     <thead className="bg-white sticky top-0 z-10 shadow-sm text-xs font-bold text-slate-500 uppercase">
                         <tr>
                             <th className="p-4 border-b text-left">Material</th>
-                            <th className="p-4 border-b text-center w-24">Req</th>
+                            <th className="p-4 border-b text-center w-24">Req (Bal)</th>
                             <th className="p-4 border-b text-center w-24">Stock</th>
                             <th className="p-4 border-b text-center w-48">Lot</th>
                             <th className="p-4 border-b text-center w-32 bg-blue-50/50 text-blue-700">Issue</th>
@@ -208,7 +244,7 @@ export default function KittingPage() {
                         {customBOM.map((item, index) => (
                             <tr key={index} className="hover:bg-slate-50">
                                 <td className="p-4 font-bold text-slate-700">{item.materialName}</td>
-                                <td className="p-4 text-center"><input type="number" className="w-16 p-1 text-center border rounded font-bold" value={item.requiredQty || 0} onChange={(e) => handleValueChange(index, 'requiredQty', e.target.value)}/></td>
+                                <td className="p-4 text-center font-black text-slate-900 bg-slate-50/50">{Number(item.requiredQty || 0).toFixed(2)}</td>
                                 <td className={`p-4 text-center font-bold ${item.currentStock < item.requiredQty ? 'text-red-500' : 'text-emerald-600'}`}>{Number(item.currentStock || 0).toFixed(2)}</td>
                                 <td className="p-4 text-center">
                                     {item.batches && item.batches.length > 0 ? (
@@ -232,44 +268,6 @@ export default function KittingPage() {
                 </div>
             </div>
         </div>
-
-        {/* ✅ FIXED: PDF Modal using 'fixed' to stay on top */}
-        {showPdfModal && pdfPreviewData && (
-            <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-                <div className="bg-white w-full max-w-xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-                    <div className="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center"><h3 className="font-bold text-slate-800 flex items-center gap-2"><FiPrinter/> Slip Preview</h3><button onClick={() => setShowPdfModal(false)} className="p-2 hover:bg-slate-200 rounded-full"><FiX /></button></div>
-                    <div className="p-8 bg-white overflow-y-auto font-mono text-sm border-b border-slate-200 text-slate-900">
-                        <div className="text-center mb-6"><h2 className="text-xl font-bold border-b-2 border-slate-800 inline-block pb-1">MATERIAL ISSUE SLIP</h2><p className="mt-1 font-bold text-slate-600">Shivram Hosiery Factory</p></div>
-                        <div className="flex justify-between mb-4"><div><p><strong>Job ID:</strong> {pdfPreviewData.jobId}</p><p><strong>Issued To:</strong> {pdfPreviewData.issuedTo}</p></div><div className="text-right"><p><strong>Date:</strong> {new Date().toLocaleDateString()}</p><p><strong>Issuer:</strong> {pdfPreviewData.issuerName}</p></div></div>
-                        <table className="w-full border-collapse border border-slate-800 mb-4">
-                            <thead><tr className="bg-slate-100">
-                                <th className="border border-slate-800 p-2 text-left">Material</th>
-                                <th className="border border-slate-800 p-2 text-left">Lot</th>
-                                <th className="border border-slate-800 p-2 text-center">Qty</th>
-                            </tr></thead>
-                            <tbody>{pdfPreviewData.items.map((item, i) => (<tr key={i}><td className="border border-slate-800 p-2">{item.materialName}</td><td className="border border-slate-800 p-2">{item.lotNumber || "FIFO"}</td><td className="border border-slate-800 p-2 text-center font-bold">{item.issueQty}</td></tr>))}</tbody>
-                        </table>
-                        <p><strong>Remarks:</strong> {pdfPreviewData.remarks || "-"}</p>
-                    </div>
-                    <div className="p-4 bg-slate-50 flex justify-end gap-3">
-                        <button onClick={() => setShowPdfModal(false)} className="px-4 py-2 text-slate-600 font-bold hover:bg-slate-200 rounded-lg">Close</button>
-                        <button onClick={() => generatePDF(pdfPreviewData, false)} className="px-6 py-2 bg-blue-500 text-white font-bold rounded-lg flex items-center gap-2">View Full PDF</button>
-                        <button onClick={() => generatePDF(pdfPreviewData, true)} className="px-6 py-2 bg-blue-600 text-white font-bold rounded-lg shadow hover:bg-blue-700 flex items-center gap-2"><FiDownload /> Download PDF</button>
-                    </div>
-                </div>
-            </div>
-        )}
-
-        {/* ✅ FIXED: Material Modal using 'fixed' */}
-        {isMaterialModalOpen && (
-            <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-                <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
-                    <div className="p-4 border-b border-slate-100 flex justify-between items-center"><h3 className="font-bold text-slate-800">Select Material</h3><button onClick={() => setIsMaterialModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full"><FiX /></button></div>
-                    <div className="p-4 border-b border-slate-100"><div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900"><FiSearch className="text-slate-400" /><input type="text" placeholder="Search..." className="bg-transparent outline-none flex-1 text-sm font-bold" autoFocus value={materialSearch} onChange={(e) => setMaterialSearch(e.target.value)}/></div></div>
-                    <div className="flex-1 overflow-y-auto p-2 text-slate-900">{allMaterials.filter(m => m.name.toLowerCase().includes(materialSearch.toLowerCase())).map(m => (<button key={m._id} onClick={() => handleAddMaterial(m)} className="w-full text-left p-3 hover:bg-blue-50 rounded-lg flex justify-between items-center group transition-colors"><div><p className="font-bold text-slate-700 group-hover:text-blue-700">{m.name}</p><p className="text-xs text-slate-400">Stock: {Number(m.stock?.current || 0).toFixed(2)} {m.unit}</p></div><FiPlus className="text-slate-300 group-hover:text-blue-600" /></button>))}</div>
-                </div>
-            </div>
-        )}
       </div>
     );
   }
@@ -320,6 +318,7 @@ export default function KittingPage() {
                 </div>
             ) : (
                 <div className="overflow-x-auto">
+                    {/* Issued Jobs Log Table... */}
                     <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-blue-50/30">
                         <h3 className="font-bold text-blue-800 flex items-center gap-2"><FiList/> Issued Jobs Log</h3>
                         <div className="relative"><FiSearch className="absolute left-3 top-2.5 text-slate-400" /><input type="text" placeholder="Search Job ID..." className="pl-9 pr-4 py-2 border rounded-lg text-sm w-64" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} /></div>
@@ -356,7 +355,43 @@ export default function KittingPage() {
             )}
         </div>
 
-        {/* ✅ FIXED: History View Modal using 'fixed' */}
+        {/* MODALS SECTION (PDF, Material Search, History) */}
+        {showPdfModal && pdfPreviewData && (
+            <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+                <div className="bg-white w-full max-w-xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                    <div className="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center"><h3 className="font-bold text-slate-800 flex items-center gap-2"><FiPrinter/> Slip Preview</h3><button onClick={() => setShowPdfModal(false)} className="p-2 hover:bg-slate-200 rounded-full"><FiX /></button></div>
+                    <div className="p-8 bg-white overflow-y-auto font-mono text-sm border-b border-slate-200 text-slate-900">
+                        <div className="text-center mb-6"><h2 className="text-xl font-bold border-b-2 border-slate-800 inline-block pb-1">MATERIAL ISSUE SLIP</h2><p className="mt-1 font-bold text-slate-600">Shivram Hosiery Factory</p></div>
+                        <div className="flex justify-between mb-4"><div><p><strong>Job ID:</strong> {pdfPreviewData.jobId}</p><p><strong>Issued To:</strong> {pdfPreviewData.issuedTo}</p></div><div className="text-right"><p><strong>Date:</strong> {new Date().toLocaleDateString()}</p><p><strong>Issuer:</strong> {pdfPreviewData.issuerName}</p></div></div>
+                        <table className="w-full border-collapse border border-slate-800 mb-4">
+                            <thead><tr className="bg-slate-100">
+                                <th className="border border-slate-800 p-2 text-left">Material</th>
+                                <th className="border border-slate-800 p-2 text-left">Lot</th>
+                                <th className="border border-slate-800 p-2 text-center">Qty</th>
+                            </tr></thead>
+                            <tbody>{pdfPreviewData.items.map((item, i) => (<tr key={i}><td className="border border-slate-800 p-2">{item.materialName}</td><td className="border border-slate-800 p-2">{item.lotNumber || "FIFO"}</td><td className="border border-slate-800 p-2 text-center font-bold">{item.issueQty}</td></tr>))}</tbody>
+                        </table>
+                        <p><strong>Remarks:</strong> {pdfPreviewData.remarks || "-"}</p>
+                    </div>
+                    <div className="p-4 bg-slate-50 flex justify-end gap-3">
+                        <button onClick={() => setShowPdfModal(false)} className="px-4 py-2 text-slate-600 font-bold hover:bg-slate-200 rounded-lg">Close</button>
+                        <button onClick={() => generatePDF(pdfPreviewData, false)} className="px-6 py-2 bg-blue-500 text-white font-bold rounded-lg flex items-center gap-2">View Full PDF</button>
+                        <button onClick={() => generatePDF(pdfPreviewData, true)} className="px-6 py-2 bg-blue-600 text-white font-bold rounded-lg shadow hover:bg-blue-700 flex items-center gap-2"><FiDownload /> Download PDF</button>
+                    </div>
+                </div>
+            </div>
+        )}
+
+        {isMaterialModalOpen && (
+            <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+                <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+                    <div className="p-4 border-b border-slate-100 flex justify-between items-center"><h3 className="font-bold text-slate-800">Select Material</h3><button onClick={() => setIsMaterialModalOpen(false)} className="p-2 hover:bg-slate-100 rounded-full"><FiX /></button></div>
+                    <div className="p-4 border-b border-slate-100"><div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-900"><FiSearch className="text-slate-400" /><input type="text" placeholder="Search..." className="bg-transparent outline-none flex-1 text-sm font-bold" autoFocus value={materialSearch} onChange={(e) => setMaterialSearch(e.target.value)}/></div></div>
+                    <div className="flex-1 overflow-y-auto p-2 text-slate-900">{allMaterials.filter(m => m.name.toLowerCase().includes(materialSearch.toLowerCase())).map(m => (<button key={m._id} onClick={() => handleAddMaterial(m)} className="w-full text-left p-3 hover:bg-blue-50 rounded-lg flex justify-between items-center group transition-colors"><div><p className="font-bold text-slate-700 group-hover:text-blue-700">{m.name}</p><p className="text-xs text-slate-400">Stock: {Number(m.stock?.current || 0).toFixed(2)} {m.unit}</p></div><FiPlus className="text-slate-300 group-hover:text-blue-600" /></button>))}</div>
+                </div>
+            </div>
+        )}
+
         {viewHistoryJob && (
             <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
                 <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -402,12 +437,10 @@ export default function KittingPage() {
                              const pdfData = { jobId: viewHistoryJob.jobId, issuedTo: viewHistoryJob.issuedMaterials[0]?.issuedTo || "Various", issuerName: "Pramod", remarks: "Complete History", items: viewHistoryJob.issuedMaterials.map(m => ({ materialName: m.materialName, lotNumber: m.lotNumber, issueQty: m.qtyIssued })) };
                              generatePDF(pdfData, false);
                          }} className="px-4 py-2 bg-blue-500 text-white font-bold rounded-lg flex items-center gap-2">View Job PDF</button>
-                         
                          <button onClick={() => {
                              const pdfData = { jobId: viewHistoryJob.jobId, issuedTo: viewHistoryJob.issuedMaterials[0]?.issuedTo || "Various", issuerName: "Pramod", remarks: "Complete History", items: viewHistoryJob.issuedMaterials.map(m => ({ materialName: m.materialName, lotNumber: m.lotNumber, issueQty: m.qtyIssued })) };
                              generatePDF(pdfData, true);
                          }} className="px-4 py-2 bg-emerald-600 text-white font-bold rounded-lg flex items-center gap-2 shadow-lg"><FiDownload /> Download Job PDF</button>
-                         
                          <button onClick={() => setViewHistoryJob(null)} className="px-6 py-2 bg-slate-200 text-slate-700 font-bold rounded-lg hover:bg-slate-300">Close</button>
                      </div>
                 </div>

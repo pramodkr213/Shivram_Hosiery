@@ -17,6 +17,7 @@ import {
   FiClock,
   FiBox,
   FiTrash2,
+  FiTruck,
 } from "react-icons/fi";
 import Link from "next/link";
 
@@ -272,28 +273,40 @@ export default function ClientsPage() {
     salesPerson: "",
     leadType: "Gold",
     interestedProducts: [],
+    transportName: "",
+    transportGST: "",
+    transportAddress: "",
+    transportPhone: "",
   });
   const addProductRow = () => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       interestedProducts: [
         ...(prev.interestedProducts || []),
-        { productName: "", category: "", subCategory: "", fabric: "", color: "", expectedQty: "", targetRate: "" }
-      ]
+        {
+          productName: "",
+          category: "",
+          subCategory: "",
+          fabric: "",
+          color: "",
+          expectedQty: "",
+          targetRate: "",
+        },
+      ],
     }));
   };
-  
+
   const removeProductRow = (index) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      interestedProducts: prev.interestedProducts.filter((_, i) => i !== index)
+      interestedProducts: prev.interestedProducts.filter((_, i) => i !== index),
     }));
   };
-  
+
   const handleProductChange = (index, field, value) => {
     const updated = [...(formData.interestedProducts || [])];
     updated[index][field] = value;
-  
+
     // Auto-fill logic from master products
     if (field === "productName") {
       const matched = masterProducts.find((p) => p.name === value);
@@ -414,6 +427,10 @@ export default function ClientsPage() {
       paymentTerms: client.paymentTerms || "30 Days",
       salesPerson: client.salesPerson || "",
       leadType: client.leadType || "Medium",
+      transportName: client.transportName || "",
+      transportGST: client.transportGST || "",
+      transportAddress: client.transportAddress || "",
+      transportPhone: client.transportPhone || "",
     });
     setIsEditMode(true);
     setEditingId(client._id);
@@ -509,8 +526,12 @@ export default function ClientsPage() {
       leadType: "Gold",
       // Set status based on which tab is currently active
       status: activeTab === "customers" ? "Customer" : "Interested",
+      transportName: "",
+      transportGST: "",
+      transportAddress: "",
+      transportPhone: "",
     });
-    
+
     setIsEditMode(false);
     setEditingId(null);
   };
@@ -518,11 +539,6 @@ export default function ClientsPage() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
 
   // 🟢 1. ADD ROW
-  
-
-  
-
-  
 
   const isSalesPersonLocked =
     currentUser &&
@@ -771,409 +787,488 @@ export default function ClientsPage() {
         {view === "add" && (
           <div className="max-w-4xl mx-auto pb-10">
             <form onSubmit={handleSubmit} className="space-y-6">
-  <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-    <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-      <FiUser className="text-blue-500" />{" "}
-      {isEditMode ? "Edit Client" : "Client Details"}
-    </h3>
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      {/* Common Header Info */}
-      <div className="col-span-2">
-        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-          Company Name
-        </label>
-        <input
-          type="text"
-          name="name"
-          value={formData.name || ""}
-          required
-          onChange={handleChange}
-          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
-        />
-      </div>
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                  <FiUser className="text-blue-500" />{" "}
+                  {isEditMode ? "Edit Client" : "Client Details"}
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Common Header Info */}
+                  <div className="col-span-2">
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                      Company Name
+                    </label>
+                    <input
+                      type="text"
+                      name="name"
+                      value={formData.name || ""}
+                      required
+                      onChange={handleChange}
+                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
+                    />
+                  </div>
 
-      <div>
-        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-          GST Number
-        </label>
-        <input
-          type="text"
-          name="gstNumber"
-          value={formData.gstNumber || ""}
-          maxLength={15}
-          onChange={(e) =>
-            setFormData({
-              ...formData,
-              gstNumber: e.target.value.toUpperCase(),
-            })
-          }
-          placeholder="22AAAAA0000A1Z5"
-          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none uppercase"
-        />
-      </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                      GST Number
+                    </label>
+                    <input
+                      type="text"
+                      name="gstNumber"
+                      value={formData.gstNumber || ""}
+                      maxLength={15}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          gstNumber: e.target.value.toUpperCase(),
+                        })
+                      }
+                      placeholder="22AAAAA0000A1Z5"
+                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none uppercase"
+                    />
+                  </div>
 
-      <div>
-        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-          Primary Phone
-        </label>
-        <input
-          type="text"
-          name="contactNumber"
-          value={formData.contactNumber || ""}
-          onChange={(e) => {
-            const val = e.target.value.replace(/\D/g, "");
-            if (val.length <= 10)
-              setFormData({ ...formData, contactNumber: val });
-          }}
-          required
-          maxLength={10}
-          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-        />
-      </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                      Primary Phone
+                    </label>
+                    <input
+                      type="text"
+                      name="contactNumber"
+                      value={formData.contactNumber || ""}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "");
+                        if (val.length <= 10)
+                          setFormData({ ...formData, contactNumber: val });
+                      }}
+                      required
+                      maxLength={10}
+                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                    />
+                  </div>
 
-      {/* 🟢 UPDATED: Lead Tier is now hidden ONLY when activeTab is 'leads' */}
-      {activeTab !== "leads" && (
-        <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-            Lead Tier (Priority)
-          </label>
-          <select
-            name="leadType"
-            value={formData.leadType}
-            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
-            onChange={handleChange}
-          >
-            <option value="Diamond">💎 Diamond (High Priority)</option>
-            <option value="Gold">✨ Gold (Medium Priority)</option>
-            <option value="Silver">🥈 Silver (Standard)</option>
-          </select>
-        </div>
-      )}
+                  {/* 🟢 UPDATED: Lead Tier is now hidden ONLY when activeTab is 'leads' */}
+                  {activeTab !== "leads" && (
+                    <div>
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                        Lead Tier (Priority)
+                      </label>
+                      <select
+                        name="leadType"
+                        value={formData.leadType}
+                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
+                        onChange={handleChange}
+                      >
+                        <option value="Diamond">
+                          💎 Diamond (High Priority)
+                        </option>
+                        <option value="Gold">✨ Gold (Medium Priority)</option>
+                        <option value="Silver">🥈 Silver (Standard)</option>
+                      </select>
+                    </div>
+                  )}
 
-      <div>
-        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-          Email
-        </label>
-        <input
-          type="email"
-          name="email"
-          value={formData.email || ""}
-          onChange={handleChange}
-          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-        />
-      </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email || ""}
+                      onChange={handleChange}
+                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                    />
+                  </div>
 
-      {/* 🟢 NEW: Sales Rep Field (Only for Leads) */}
-      {activeTab === "leads" && (
-        <div className="col-span-2">
-          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-            Assigned Sales Rep
-          </label>
-          <select
-            name="salesPerson"
-            value={formData.salesPerson}
-            onChange={handleChange}
-            disabled={isSalesPersonLocked}
-            className="w-full p-3 bg-blue-50 border border-blue-200 rounded-xl font-bold text-blue-700 outline-none"
-          >
-            <option value="">Select Sales Person</option>
-            {usersList.map((u) => (
-              <option key={u._id} value={u.name}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-    </div>
+                  {/* 🟢 NEW: Sales Rep Field (Only for Leads) */}
+                  {activeTab === "leads" && (
+                    <div className="col-span-2">
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                        Assigned Sales Rep
+                      </label>
+                      <select
+                        name="salesPerson"
+                        value={formData.salesPerson}
+                        onChange={handleChange}
+                        disabled={isSalesPersonLocked}
+                        className="w-full p-3 bg-blue-50 border border-blue-200 rounded-xl font-bold text-blue-700 outline-none"
+                      >
+                        <option value="">Select Sales Person</option>
+                        {usersList.map((u) => (
+                          <option key={u._id} value={u.name}>
+                            {u.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
 
-    {/* 🟢 NEW: Commercials & Location Section (Only for Customers) */}
+                {/* 🟢 NEW: Commercials & Location Section (Only for Customers) */}
+                {/* --- COMMERCIALS, LOCATION & TRANSPORT SECTION --- */}
+                {/* 🟢 FULLY UPDATED: Combined Commercials & Transport Section */}
     {activeTab === "customers" && (
-      <div className="mt-6 pt-6 border-t border-slate-100">
-        <h4 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
-          <FiMapPin className="text-purple-500" /> Commercials & Location
-        </h4>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="col-span-2">
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-              Billing Address
-            </label>
-            <textarea
-              name="billToAddress"
-              value={formData.billToAddress || ""}
-              onChange={handleChange}
-              rows="2"
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-              placeholder="Full Billing Address..."
-            />
-          </div>
-          <div className="col-span-2">
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-              Shipping Address
-            </label>
-            <textarea
-              name="address"
-              value={formData.address || ""}
-              onChange={handleChange}
-              rows="2"
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-              placeholder="Shipping Location..."
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-              Contact Person
-            </label>
-            <input
-              type="text"
-              name="contactPerson"
-              value={formData.contactPerson || ""}
-              onChange={handleChange}
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-              Billing Phone (Different from Primary)
-            </label>
-            <input
-              type="text"
-              name="billingContact"
-              value={formData.billingContact || ""}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  billingContact: e.target.value.replace(/\D/g, ""),
-                })
-              }
-              maxLength={10}
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-            />
-          </div>
-          <div className="col-span-2">
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-              Payment Terms
-            </label>
-            <select
-              name="paymentTerms"
-              value={formData.paymentTerms}
-              onChange={handleChange}
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
-            >
-              <option>Advance</option>
-              <option>7 Days</option>
-              <option>15 Days</option>
-              <option>30 Days</option>
-              <option>45 Days</option>
-            </select>
-          </div>
-        </div>
-      </div>
-    )}
-  </div>
-
-  {/* 🟢 NEW: Conditional Interested Products Card (Only for Leads) */}
-  {activeTab === "leads" && (
-    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mt-6">
-      <div className="flex justify-between items-center mb-4">
-        <h3 className="font-bold text-slate-800 flex items-center gap-2">
-          <div className="p-2 bg-purple-50 text-purple-600 rounded-lg">
-            <FiBox />
-          </div>
-          Interested Products
-        </h3>
-        <button
-          type="button"
-          onClick={addProductRow}
-          className="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 flex items-center gap-1"
-        >
-          <FiPlus /> Add Item
-        </button>
-      </div>
-
-      {formData.interestedProducts?.length === 0 && (
-        <div className="text-sm text-slate-400 text-center py-4 border-2 border-dashed border-slate-100 rounded-xl">
-          No products added yet. Click "Add Item" to define requirements.
-        </div>
-      )}
-
-      <div className="space-y-3">
-        {formData.interestedProducts?.map((item, index) => {
-          const selectedCatObj = categories.find((c) => c.name === item.category);
-          const subCats = selectedCatObj ? selectedCatObj.subCategories : [];
-          return (
-            <div
-              key={index}
-              className="p-4 bg-slate-50 border border-slate-200 rounded-xl relative"
-            >
-              <button
-                type="button"
-                onClick={() => removeProductRow(index)}
-                className="absolute top-2 right-2 text-slate-400 hover:text-red-500"
-              >
-                <FiTrash2 />
-              </button>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
-                <div className="col-span-3">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase">
-                    Product Name
-                  </label>
-                  <input
-                    list={`products-list-${index}`}
-                    className="w-full p-2 rounded-lg border border-slate-300 text-sm font-bold"
-                    value={item.productName || ""}
-                    onChange={(e) =>
-                      handleProductChange(index, "productName", e.target.value)
-                    }
-                    placeholder="Type to search..."
-                  />
-                  <datalist id={`products-list-${index}`}>
-                    {masterProducts.map((p) => (
-                      <option key={p._id} value={p.name}>
-                        {p.sku}
-                      </option>
-                    ))}
-                  </datalist>
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase">
-                    Category
-                  </label>
-                  <select
-                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                    value={item.category || ""}
-                    onChange={(e) =>
-                      handleProductChange(index, "category", e.target.value)
-                    }
-                  >
-                    <option value="">Select</option>
-                    {categories.map((c) => (
-                      <option key={c._id} value={c.name}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase">
-                    Sub-Cat
-                  </label>
-                  <select
-                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                    value={item.subCategory || ""}
-                    onChange={(e) =>
-                      handleProductChange(index, "subCategory", e.target.value)
-                    }
-                    disabled={!item.category}
-                  >
-                    <option value="">Select</option>
-                    {subCats.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase">
-                    Fabric
-                  </label>
-                  <select
-                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                    value={item.fabric || ""}
-                    onChange={(e) =>
-                      handleProductChange(index, "fabric", e.target.value)
-                    }
-                  >
-                    <option value="">Select</option>
-                    {fabrics.map((f) => (
-                      <option key={f} value={f}>
-                        {f}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase">
-                    Color
-                  </label>
-                  <select
-                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                    value={item.color || ""}
-                    onChange={(e) =>
-                      handleProductChange(index, "color", e.target.value)
-                    }
-                  >
-                    <option value="">Select</option>
-                    {colors.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase">
-                    Qty
-                  </label>
-                  <input
-                    type="text"
-                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                    value={item.expectedQty || ""}
-                    onChange={(e) =>
-                      handleProductChange(index, "expectedQty", e.target.value)
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-slate-400 uppercase">
-                    Rate (₹)
-                  </label>
-                  <input
-                    type="text"
-                    className="w-full p-2 rounded-lg border border-slate-300 text-sm"
-                    value={item.targetRate || ""}
-                    onChange={(e) =>
-                      handleProductChange(index, "targetRate", e.target.value)
-                    }
-                  />
-                </div>
-              </div>
+      <>
+        {/* Section 1: Commercials & Location */}
+        <div className="mt-6 pt-6 border-t border-slate-100">
+          <h4 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+            <FiMapPin className="text-purple-500" /> Commercials & Location
+          </h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="col-span-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Billing Address</label>
+              <textarea
+                name="billToAddress"
+                value={formData.billToAddress || ""}
+                onChange={handleChange}
+                rows="2"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                placeholder="Full Billing Address..."
+              />
             </div>
-          );
-        })}
-      </div>
-    </div>
-  )}
+            <div className="col-span-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Shipping Address</label>
+              <textarea
+                name="address"
+                value={formData.address || ""}
+                onChange={handleChange}
+                rows="2"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                placeholder="Shipping Location..."
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Contact Person</label>
+              <input
+                type="text"
+                name="contactPerson"
+                value={formData.contactPerson || ""}
+                onChange={handleChange}
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Billing Phone</label>
+              <input
+                type="text"
+                name="billingContact"
+                value={formData.billingContact || ""}
+                onChange={(e) => setFormData({ ...formData, billingContact: e.target.value.replace(/\D/g, "") })}
+                maxLength={10}
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+              />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Payment Terms</label>
+              <select
+                name="paymentTerms"
+                value={formData.paymentTerms}
+                onChange={handleChange}
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
+              >
+                <option>Advance</option>
+                <option>7 Days</option>
+                <option>15 Days</option>
+                <option>30 Days</option>
+                <option>45 Days</option>
+              </select>
+            </div>
+          </div>
+        </div>
 
-  <div className="flex gap-4">
-    <button
-      type="button"
-      onClick={() => {
-        setView("list");
-        resetForm();
-      }}
-      className="flex-1 py-4 bg-white text-slate-600 font-bold rounded-xl border border-slate-200 hover:bg-slate-50"
-    >
-      Cancel
-    </button>
-    <button
-      type="submit"
-      disabled={loading}
-      className="flex-1 py-4 bg-slate-900 text-white font-bold rounded-xl shadow-lg hover:bg-black flex justify-center items-center gap-2"
-    >
-      {loading ? (
-        "Saving..."
-      ) : (
-        <>
-          <FiSave /> {isEditMode ? "Update" : "Save"}
-        </>
-      )}
-    </button>
-  </div>
-</form>
+        {/* Section 2: Logistics & Transport Details */}
+        <div className="mt-6 pt-6 border-t border-slate-100">
+          <h4 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+            <FiTruck className="text-blue-500" /> Logistics & Transport Details
+          </h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport Name</label>
+              <input
+                type="text"
+                name="transportName"
+                value={formData.transportName || ""}
+                onChange={handleChange}
+                placeholder="e.g. VRL Logistics"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport GST</label>
+              <input
+                type="text"
+                name="transportGST"
+                value={formData.transportGST || ""}
+                onChange={(e) => setFormData({ ...formData, transportGST: e.target.value.toUpperCase() })}
+                placeholder="Transport GSTIN"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none uppercase"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport Phone</label>
+              <input
+                type="text"
+                name="transportPhone"
+                value={formData.transportPhone || ""}
+                onChange={(e) => setFormData({ ...formData, transportPhone: e.target.value.replace(/\D/g, "") })}
+                maxLength={10}
+                placeholder="10-digit phone"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+              />
+            </div>
+            <div className="col-span-2">
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport Address</label>
+              <textarea
+                name="transportAddress"
+                value={formData.transportAddress || ""}
+                onChange={handleChange}
+                rows="2"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                placeholder="Transport office or godown address..."
+              />
+            </div>
+          </div>
+        </div>
+      </>
+    )}
+              </div>
+
+              {/* 🟢 NEW: Conditional Interested Products Card (Only for Leads) */}
+              {activeTab === "leads" && (
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mt-6">
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                      <div className="p-2 bg-purple-50 text-purple-600 rounded-lg">
+                        <FiBox />
+                      </div>
+                      Interested Products
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={addProductRow}
+                      className="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 flex items-center gap-1"
+                    >
+                      <FiPlus /> Add Item
+                    </button>
+                  </div>
+
+                  {formData.interestedProducts?.length === 0 && (
+                    <div className="text-sm text-slate-400 text-center py-4 border-2 border-dashed border-slate-100 rounded-xl">
+                      No products added yet. Click "Add Item" to define
+                      requirements.
+                    </div>
+                  )}
+
+                  <div className="space-y-3">
+                    {formData.interestedProducts?.map((item, index) => {
+                      const selectedCatObj = categories.find(
+                        (c) => c.name === item.category
+                      );
+                      const subCats = selectedCatObj
+                        ? selectedCatObj.subCategories
+                        : [];
+                      return (
+                        <div
+                          key={index}
+                          className="p-4 bg-slate-50 border border-slate-200 rounded-xl relative"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => removeProductRow(index)}
+                            className="absolute top-2 right-2 text-slate-400 hover:text-red-500"
+                          >
+                            <FiTrash2 />
+                          </button>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                            <div className="col-span-3">
+                              <label className="text-[10px] font-bold text-slate-400 uppercase">
+                                Product Name
+                              </label>
+                              <input
+                                list={`products-list-${index}`}
+                                className="w-full p-2 rounded-lg border border-slate-300 text-sm font-bold"
+                                value={item.productName || ""}
+                                onChange={(e) =>
+                                  handleProductChange(
+                                    index,
+                                    "productName",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Type to search..."
+                              />
+                              <datalist id={`products-list-${index}`}>
+                                {masterProducts.map((p) => (
+                                  <option key={p._id} value={p.name}>
+                                    {p.sku}
+                                  </option>
+                                ))}
+                              </datalist>
+                            </div>
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase">
+                                Category
+                              </label>
+                              <select
+                                className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                                value={item.category || ""}
+                                onChange={(e) =>
+                                  handleProductChange(
+                                    index,
+                                    "category",
+                                    e.target.value
+                                  )
+                                }
+                              >
+                                <option value="">Select</option>
+                                {categories.map((c) => (
+                                  <option key={c._id} value={c.name}>
+                                    {c.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase">
+                                Sub-Cat
+                              </label>
+                              <select
+                                className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                                value={item.subCategory || ""}
+                                onChange={(e) =>
+                                  handleProductChange(
+                                    index,
+                                    "subCategory",
+                                    e.target.value
+                                  )
+                                }
+                                disabled={!item.category}
+                              >
+                                <option value="">Select</option>
+                                {subCats.map((s) => (
+                                  <option key={s} value={s}>
+                                    {s}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase">
+                                Fabric
+                              </label>
+                              <select
+                                className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                                value={item.fabric || ""}
+                                onChange={(e) =>
+                                  handleProductChange(
+                                    index,
+                                    "fabric",
+                                    e.target.value
+                                  )
+                                }
+                              >
+                                <option value="">Select</option>
+                                {fabrics.map((f) => (
+                                  <option key={f} value={f}>
+                                    {f}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-3 gap-3">
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase">
+                                Color
+                              </label>
+                              <select
+                                className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                                value={item.color || ""}
+                                onChange={(e) =>
+                                  handleProductChange(
+                                    index,
+                                    "color",
+                                    e.target.value
+                                  )
+                                }
+                              >
+                                <option value="">Select</option>
+                                {colors.map((c) => (
+                                  <option key={c} value={c}>
+                                    {c}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase">
+                                Qty
+                              </label>
+                              <input
+                                type="text"
+                                className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                                value={item.expectedQty || ""}
+                                onChange={(e) =>
+                                  handleProductChange(
+                                    index,
+                                    "expectedQty",
+                                    e.target.value
+                                  )
+                                }
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[10px] font-bold text-slate-400 uppercase">
+                                Rate (₹)
+                              </label>
+                              <input
+                                type="text"
+                                className="w-full p-2 rounded-lg border border-slate-300 text-sm"
+                                value={item.targetRate || ""}
+                                onChange={(e) =>
+                                  handleProductChange(
+                                    index,
+                                    "targetRate",
+                                    e.target.value
+                                  )
+                                }
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView("list");
+                    resetForm();
+                  }}
+                  className="flex-1 py-4 bg-white text-slate-600 font-bold rounded-xl border border-slate-200 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 py-4 bg-slate-900 text-white font-bold rounded-xl shadow-lg hover:bg-black flex justify-center items-center gap-2"
+                >
+                  {loading ? (
+                    "Saving..."
+                  ) : (
+                    <>
+                      <FiSave /> {isEditMode ? "Update" : "Save"}
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         )}
         <ActivityModal

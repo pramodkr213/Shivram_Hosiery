@@ -17,6 +17,7 @@ import {
   FiClock,
   FiBox,
   FiTrash2,
+  FiTruck,
 } from "react-icons/fi";
 import Link from "next/link";
 
@@ -62,182 +63,199 @@ const HistoryModal = ({ isOpen, onClose, client }) => {
           </button>
         </div>
         <div className="p-6 overflow-y-auto">
-  {history.length === 0 ? (
-    <div className="text-center text-slate-400 text-sm py-10">
-      No history found.
-    </div>
-  ) : (
-    <div className="overflow-x-auto border border-slate-100 rounded-xl">
-      <table className="w-full text-left text-xs border-collapse">
-        <thead className="bg-slate-50 text-slate-500 font-bold uppercase border-b border-slate-100">
-          <tr>
-            <th className="p-3">Date & Time</th>
-            <th className="p-3">Status</th>
-            <th className="p-3">Type</th>
-            <th className="p-3">Remark</th>
-            <th className="p-3">Updated By</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-50">
-          {history.map((log, idx) => (
-            <tr key={idx} className="hover:bg-slate-50 transition-colors">
-              <td className="p-3 whitespace-nowrap text-slate-500 font-medium">
-                {new Date(log.date).toLocaleDateString()}<br/>
-                <span className="text-[10px] text-slate-400">
-                  {new Date(log.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </span>
-              </td>
-              <td className="p-3">
-                <span className="font-bold text-blue-600 uppercase tracking-wide">
-                  {log.status}
-                </span>
-              </td>
-              <td className="p-3">
-                <span className="px-2 py-0.5 bg-amber-50 text-amber-600 rounded text-[10px] font-bold uppercase border border-amber-100">
-                  {log.type}
-                </span>
-              </td>
-              <td className="p-3 text-slate-700 min-w-[150px]">
-                {log.remark}
-              </td>
-              <td className="p-3">
-                <span className="flex items-center gap-1 text-slate-500 font-bold">
-                  <FiUser size={12} className="text-slate-400" /> 
-                  {log.updatedBy || "Unknown"}
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )}
-</div>
+          {history.length === 0 ? (
+            <div className="text-center text-slate-400 text-sm py-10">
+              No history found.
+            </div>
+          ) : (
+            <div className="overflow-x-auto border border-slate-100 rounded-xl">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-slate-50 text-slate-500 font-bold uppercase border-b border-slate-100">
+                  <tr>
+                    <th className="p-3">Date & Time</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3">Type</th>
+                    <th className="p-3">Remark</th>
+                    <th className="p-3">Updated By</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {history.map((log, idx) => (
+                    <tr
+                      key={idx}
+                      className="hover:bg-slate-50 transition-colors"
+                    >
+                      <td className="p-3 whitespace-nowrap text-slate-500 font-medium">
+                        {new Date(log.date).toLocaleDateString()}
+                        <br />
+                        <span className="text-[10px] text-slate-400">
+                          {new Date(log.date).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </td>
+                      <td className="p-3">
+                        <span className="font-bold text-blue-600 uppercase tracking-wide">
+                          {log.status}
+                        </span>
+                      </td>
+                      <td className="p-3">
+                        <span className="px-2 py-0.5 bg-amber-50 text-amber-600 rounded text-[10px] font-bold uppercase border border-amber-100">
+                          {log.type}
+                        </span>
+                      </td>
+                      <td className="p-3 text-slate-700 min-w-[150px]">
+                        {log.remark}
+                      </td>
+                      <td className="p-3">
+                        <span className="flex items-center gap-1 text-slate-500 font-bold">
+                          <FiUser size={12} className="text-slate-400" />
+                          {log.updatedBy || "Unknown"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 };
 
 // ACTIVITY MODAL
+// ACTIVITY MODAL
 const ActivityModal = ({ isOpen, onClose, client, onSuccess }) => {
-  // 🟢 Update your formData state (around line 20)
-  const [formData, setFormData] = useState({
-    type: "Call", // 🟢 Added
-    remark: "", // 🟢 Added
-    status: "Interested",
-  });
-  useEffect(() => {
-    if (client)
-      setFormData((prev) => ({
-        ...prev,
-        status: client.status || "Interested",
-      }));
-  }, [client]);
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      await api.put(`/sales/clients/${client._id}`, {
-        status: formData.status,
-        lastActivity: {
-          type: formData.type || "Call",
-          remark: formData.remark || "Status Updated",
-        },
-      });
-      alert(`✅ Status Updated`);
-      onSuccess();
-      onClose();
-    } catch (error) {
-      console.error(error);
-      alert("Error updating client activity.");
-    }
-  };
-  if (!isOpen || !client) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-100">
-        <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-          <div>
-            <h3 className="font-bold text-slate-800">Update Status</h3>
+    const [formData, setFormData] = useState({
+      type: "Call",
+      remark: "",
+      status: "Interested",
+    });
+  
+    useEffect(() => {
+      if (client)
+        setFormData((prev) => ({
+          ...prev,
+          status: client.status || "Interested",
+          // 🎯 Pre-fill with existing remarks if you want to edit them, 
+          // or leave empty for a new activity note
+          remark: client.remarks || "", 
+        }));
+    }, [client]);
+  
+    const handleSubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await api.put(`/sales/clients/${client._id}`, {
+          status: formData.status,
+          // 🎯 FIX: This updates the persistent 'remarks' field we added to the schema
+          remarks: formData.remark, 
+          lastActivity: {
+            type: formData.type || "Call",
+            remark: formData.remark || "Status Updated",
+          },
+        });
+        alert(`✅ Status & Remarks Updated`);
+        onSuccess();
+        onClose();
+      } catch (error) {
+        console.error(error);
+        alert("Error updating client activity.");
+      }
+    };
+  
+    if (!isOpen || !client) return null;
+  
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in">
+        <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border border-slate-100">
+          <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <div>
+              <h3 className="font-bold text-slate-800">Update Status & Remarks</h3>
+            </div>
+            <button onClick={onClose}>
+              <FiX size={20} className="text-slate-400 hover:text-red-500" />
+            </button>
           </div>
-          <button onClick={onClose}>
-            <FiX size={20} className="text-slate-400 hover:text-red-500" />
-          </button>
+          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <div>
+              <label className="text-xs font-bold text-slate-400 uppercase">
+                Client
+              </label>
+              <input
+                value={client.name}
+                disabled
+                className="w-full mt-1 p-3 bg-slate-100 border border-slate-200 rounded-xl font-bold text-slate-600"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase">
+                  Type
+                </label>
+                <select
+                  className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm font-medium bg-white"
+                  value={formData.type}
+                  onChange={(e) =>
+                    setFormData({ ...formData, type: e.target.value })
+                  }
+                >
+                  <option>Call</option>
+                  <option>Visit</option>
+                  <option>Email</option>
+                  <option>Whatsapp</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-500 uppercase">
+                  New Status
+                </label>
+                <select
+                  className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm font-bold text-blue-600 bg-white"
+                  value={formData.status}
+                  onChange={(e) =>
+                    setFormData({ ...formData, status: e.target.value })
+                  }
+                >
+                  <option>Interested</option>
+                  <option>Approach</option>
+                  <option>Negotiation</option>
+                  <option value="Order Won">Order Won 🏆</option>
+                  <option value="Customer">Customer ✅</option>
+                  <option>Order Lost</option>
+                  <option>Cold Stage</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-bold text-slate-500 uppercase">
+                Internal Remark / Activity Note
+              </label>
+              <textarea
+                className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm"
+                rows="3"
+                value={formData.remark}
+                onChange={(e) =>
+                  setFormData({ ...formData, remark: e.target.value })
+                }
+                placeholder="What happened during this activity?"
+                required
+              ></textarea>
+            </div>
+            <button
+              type="submit"
+              className="w-full py-3.5 bg-slate-900 text-white font-bold rounded-xl shadow-lg hover:bg-black transition-all active:scale-95"
+            >
+              Save Update
+            </button>
+          </form>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div>
-            <label className="text-xs font-bold text-slate-400 uppercase">
-              Client
-            </label>
-            <input
-              value={client.name}
-              disabled
-              className="w-full mt-1 p-3 bg-slate-100 border border-slate-200 rounded-xl font-bold text-slate-600"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs font-bold text-slate-500 uppercase">
-                Type
-              </label>
-              <select
-                className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm font-medium bg-white"
-                value={formData.type}
-                onChange={(e) =>
-                  setFormData({ ...formData, type: e.target.value })
-                }
-              >
-                <option>Call</option>
-                <option>Visit</option>
-                <option>Email</option>
-                <option>Whatsapp</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-xs font-bold text-slate-500 uppercase">
-                New Status
-              </label>
-              <select
-                className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm font-bold text-blue-600 bg-white"
-                value={formData.status}
-                onChange={(e) =>
-                  setFormData({ ...formData, status: e.target.value })
-                }
-              >
-                <option>Interested</option>
-                <option>Approach</option>
-                <option>Negotiation</option>
-                <option value="Order Won">Order Won 🏆</option>
-                <option value="Customer">Customer ✅</option>
-                <option>Order Lost</option>
-                <option>Cold Stage</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="text-xs font-bold text-slate-500 uppercase">
-              Remark
-            </label>
-            <textarea
-              className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm"
-              rows="3"
-              value={formData.remark}
-              onChange={(e) =>
-                setFormData({ ...formData, remark: e.target.value })
-              }
-              required
-            ></textarea>
-          </div>
-          <button
-            type="submit"
-            className="w-full py-3.5 bg-slate-900 text-white font-bold rounded-xl shadow-lg"
-          >
-            Save Update
-          </button>
-        </form>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
 export default function ClientManager({ mode }) {
   const router = useRouter();
@@ -261,6 +279,8 @@ export default function ClientManager({ mode }) {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [filterSalesRep, setFilterSalesRep] = useState(""); // 🎯 Added
+  const [filterTier, setFilterTier] = useState("");
 
   const [selectedClient, setSelectedClient] = useState(null);
   const [historyClient, setHistoryClient] = useState(null);
@@ -281,6 +301,11 @@ export default function ClientManager({ mode }) {
     salesPerson: "",
     leadType: "Gold",
     interestedProducts: [],
+    transportName: "",
+    remarks: "",
+    transportGST: "",
+    transportAddress: "",
+    transportPhone: "",
   });
   const addProductRow = () => {
     setFormData((prev) => ({
@@ -348,7 +373,7 @@ export default function ClientManager({ mode }) {
         setFormData((prev) => ({ ...prev, salesPerson: parsed.name }));
       }
     }
-  }, []);
+  }, [mode]);
 
   const fetchStaticData = async () => {
     try {
@@ -576,45 +601,86 @@ export default function ClientManager({ mode }) {
 
         {view === "list" && (
           <div className="space-y-4">
-            <div className="relative">
-              <FiSearch className="absolute left-4 top-3.5 text-slate-400" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={handleSearchChange}
-                placeholder="Search client name or GST..."
-                className="w-full pl-11 p-3 bg-white border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-blue-100 outline-none"
-              />
-            </div>
+            <div className="flex flex-col md:flex-row gap-3">
+  {/* Search Input */}
+  <div className="relative flex-grow">
+    <FiSearch className="absolute left-4 top-3.5 text-slate-400" />
+    <input
+      type="text"
+      value={searchTerm}
+      onChange={handleSearchChange}
+      placeholder="Search client name or GST..."
+      className="w-full pl-11 p-3 bg-white border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-blue-100 outline-none"
+    />
+  </div>
+
+  {/* 🎯 Sales Person Filter */}
+  <div className="relative w-full md:w-48">
+    <select 
+      value={filterSalesRep}
+      onChange={(e) => setFilterSalesRep(e.target.value)}
+      className="w-full p-3 bg-white border border-slate-200 rounded-xl font-bold text-xs appearance-none outline-none focus:ring-2 focus:ring-blue-100"
+    >
+      <option value="">All Sales Reps</option>
+      {usersList.map(u => (
+        <option key={u._id} value={u.name}>{u.name}</option>
+      ))}
+    </select>
+    <div className="absolute right-3 top-3.5 pointer-events-none text-slate-400 text-xs">▼</div>
+  </div>
+
+  {/* 🎯 Tier Filter */}
+  <div className="relative w-full md:w-48">
+    <select 
+      value={filterTier}
+      onChange={(e) => setFilterTier(e.target.value)}
+      className="w-full p-3 bg-white border border-slate-200 rounded-xl font-bold text-xs appearance-none outline-none focus:ring-2 focus:ring-blue-100"
+    >
+      <option value="">All Tiers</option>
+      <option value="Diamond">💎 Diamond</option>
+      <option value="Gold">✨ Gold</option>
+      <option value="Silver">🥈 Silver</option>
+    </select>
+    <div className="absolute right-3 top-3.5 pointer-events-none text-slate-400 text-xs">▼</div>
+  </div>
+</div>
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
               <table className="w-full text-left text-sm border-collapse">
-              <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-xs border-b border-slate-200">
-  <tr>
-    <th className="p-4">Customer Name</th>
-    <th className="p-4">Contact</th>
-    
-    {/* 🟢 Only show this header in Leads mode */}
-    {mode === "leads" && <th className="p-4">Interested Items</th>}
-    
-    <th className="p-4">Status</th>
-    <th className="p-4">Sales Person</th>
-    <th className="p-4 text-right">Action</th>
-  </tr>
-</thead>
+                <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-xs border-b border-slate-200">
+                  <tr>
+                    <th className="p-4">Customer Name</th>
+                    <th className="p-4">Contact</th>
+
+                    {/* 🟢 Only show this header in Leads mode */}
+                    {mode === "leads" && (
+                      <th className="p-4">Interested Items</th>
+                    )}
+
+                    <th className="p-4">Status</th>
+                    <th className="p-4">Sales Person</th>
+                    <th className="p-4">Remarks</th>
+                    <th className="p-4 text-right">Action</th>
+                  </tr>
+                </thead>
                 <tbody className="divide-y divide-slate-100">
                   {loading
                     ? /* 1. Show Skeletons during initial load */
                       [...Array(8)].map((_, i) => <ClientSkeleton key={i} />)
                     : /* 2. Filter and Map the client list */
                       clients
-                        .filter((client) => {
-                          const isConverted =
-                            client.status === "Customer" ||
-                            client.status === "Order Won";
-                          return mode === "customers"
-                            ? isConverted
-                            : !isConverted;
-                        })
+                      .filter((client) => {
+                        // 1. Basic Conversion Filter (Lead vs Customer)
+                        const isConverted = client.status === "Customer" || client.status === "Order Won";
+                        const modeMatch = mode === "customers" ? isConverted : !isConverted;
+                      
+                        // 2. Sales Person Filter
+                        const salesMatch = filterSalesRep === "" || client.salesPerson === filterSalesRep;
+                      
+                        // 3. Tier (Lead Type) Filter
+                        const tierMatch = filterTier === "" || client.leadType === filterTier;
+                      
+                        return modeMatch && salesMatch && tierMatch;
+                      })
                         .map((client, index, filteredArray) => {
                           const isLast = filteredArray.length === index + 1;
                           return (
@@ -667,31 +733,34 @@ export default function ClientManager({ mode }) {
                                 </div>
                               </td>
 
-                             {/* 🟢 Only show data if mode is leads */}
-{mode === "leads" && (
-  <td className="p-4">
-    <div className="flex flex-wrap gap-1 max-w-[240px]">
-      {client.interestedProducts?.length > 0 ? (
-        client.interestedProducts.map((p, i) => (
-          <div
-            key={i}
-            className="flex items-center gap-1 px-2 py-0.5 bg-blue-50 border border-blue-100 rounded text-[10px] font-bold text-blue-700 shadow-sm"
-          >
-            <FiBox size={10} className="text-blue-400" />
-            {p.productName}
-            <span className="ml-1 text-slate-400">
-              ({p.expectedQty || 0})
-            </span>
-          </div>
-        ))
-      ) : (
-        <span className="text-slate-300 text-[10px] italic">
-          No Requirements
-        </span>
-      )}
-    </div>
-  </td>
-)}
+                              {/* 🟢 Only show data if mode is leads */}
+                              {mode === "leads" && (
+                                <td className="p-4">
+                                  <div className="flex flex-wrap gap-1 max-w-[240px]">
+                                    {client.interestedProducts?.length > 0 ? (
+                                      client.interestedProducts.map((p, i) => (
+                                        <div
+                                          key={i}
+                                          className="flex items-center gap-1 px-2 py-0.5 bg-blue-50 border border-blue-100 rounded text-[10px] font-bold text-blue-700 shadow-sm"
+                                        >
+                                          <FiBox
+                                            size={10}
+                                            className="text-blue-400"
+                                          />
+                                          {p.productName}
+                                          <span className="ml-1 text-slate-400">
+                                            ({p.expectedQty || 0})
+                                          </span>
+                                        </div>
+                                      ))
+                                    ) : (
+                                      <span className="text-slate-300 text-[10px] italic">
+                                        No Requirements
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                              )}
 
                               {/* 4. Status Cell */}
                               <td className="p-4">
@@ -721,6 +790,18 @@ export default function ClientManager({ mode }) {
                                 <div className="flex items-center gap-1">
                                   <FiUser /> {client.salesPerson}
                                 </div>
+                              </td>
+                              <td className="p-4">
+                                <p
+                                  className="text-[11px] text-slate-500 max-w-[150px] truncate"
+                                  title={client.remarks}
+                                >
+                                  {client.remarks || (
+                                    <span className="text-slate-300 italic">
+                                      No notes
+                                    </span>
+                                  )}
+                                </p>
                               </td>
 
                               {/* 6. Action Cell */}
@@ -882,91 +963,189 @@ export default function ClientManager({ mode }) {
                       </select>
                     </div>
                   )}
+
+                  {/* 🎯 Added Remarks Field for both Leads and Customers */}
+                  <div className="col-span-2 mt-2">
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                      Internal Remarks / Notes
+                    </label>
+                    <textarea
+                      name="remarks"
+                      value={formData.remarks || ""}
+                      onChange={handleChange}
+                      rows="2"
+                      placeholder="Enter any specific details or notes here..."
+                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
                 </div>
 
                 {/* 🟢 NEW: Commercials & Location Section (Only for Customers) */}
+                {/* 🟢 UNIFIED SECTION: Commercials, Location & Transport */}
                 {mode === "customers" && (
-                  <div className="mt-6 pt-6 border-t border-slate-100">
-                    <h4 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
-                      <FiMapPin className="text-purple-500" /> Commercials &
-                      Location
-                    </h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="col-span-2">
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                          Billing Address
-                        </label>
-                        <textarea
-                          name="billToAddress"
-                          value={formData.billToAddress || ""}
-                          onChange={handleChange}
-                          rows="2"
-                          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                          placeholder="Full Billing Address..."
-                        />
-                      </div>
-                      <div className="col-span-2">
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                          Shipping Address
-                        </label>
-                        <textarea
-                          name="address"
-                          value={formData.address || ""}
-                          onChange={handleChange}
-                          rows="2"
-                          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                          placeholder="Shipping Location..."
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                          Contact Person
-                        </label>
-                        <input
-                          type="text"
-                          name="contactPerson"
-                          value={formData.contactPerson || ""}
-                          onChange={handleChange}
-                          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                          Billing Phone (Different from Primary)
-                        </label>
-                        <input
-                          type="text"
-                          name="billingContact"
-                          value={formData.billingContact || ""}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              billingContact: e.target.value.replace(/\D/g, ""),
-                            })
-                          }
-                          maxLength={10}
-                          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                        />
-                      </div>
-                      <div className="col-span-2">
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
-                          Payment Terms
-                        </label>
-                        <select
-                          name="paymentTerms"
-                          value={formData.paymentTerms}
-                          onChange={handleChange}
-                          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
-                        >
-                          <option>Advance</option>
-                          <option>7 Days</option>
-                          <option>15 Days</option>
-                          <option>30 Days</option>
-                          <option>45 Days</option>
-                        </select>
+                  <>
+                    {/* Section 1: Commercials & Location */}
+                    <div className="mt-6 pt-6 border-t border-slate-100">
+                      <h4 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <FiMapPin className="text-purple-500" /> Commercials &
+                        Location
+                      </h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="col-span-2">
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                            Billing Address
+                          </label>
+                          <textarea
+                            name="billToAddress"
+                            value={formData.billToAddress || ""}
+                            onChange={handleChange}
+                            rows="2"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                            placeholder="Full Billing Address..."
+                          />
+                        </div>
+                        <div className="col-span-2">
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                            Shipping Address
+                          </label>
+                          <textarea
+                            name="address"
+                            value={formData.address || ""}
+                            onChange={handleChange}
+                            rows="2"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                            placeholder="Shipping Location..."
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                            Contact Person
+                          </label>
+                          <input
+                            type="text"
+                            name="contactPerson"
+                            value={formData.contactPerson || ""}
+                            onChange={handleChange}
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                            Billing Phone
+                          </label>
+                          <input
+                            type="text"
+                            name="billingContact"
+                            value={formData.billingContact || ""}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                billingContact: e.target.value.replace(
+                                  /\D/g,
+                                  ""
+                                ),
+                              })
+                            }
+                            maxLength={10}
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                          />
+                        </div>
+                        <div className="col-span-2">
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                            Payment Terms
+                          </label>
+                          <select
+                            name="paymentTerms"
+                            value={formData.paymentTerms}
+                            onChange={handleChange}
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
+                          >
+                            <option>Advance</option>
+                            <option>7 Days</option>
+                            <option>15 Days</option>
+                            <option>30 Days</option>
+                            <option>45 Days</option>
+                          </select>
+                        </div>
                       </div>
                     </div>
-                  </div>
+
+                    {/* Section 2: Logistics & Transport Details */}
+                    <div className="mt-6 pt-6 border-t border-slate-100">
+                      <h4 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <FiTruck className="text-blue-500" /> Logistics &
+                        Transport Details
+                      </h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                            Transport Name
+                          </label>
+                          <input
+                            type="text"
+                            name="transportName"
+                            value={formData.transportName || ""}
+                            onChange={handleChange}
+                            placeholder="e.g. VRL Logistics"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                            Transport GST
+                          </label>
+                          <input
+                            type="text"
+                            name="transportGST"
+                            value={formData.transportGST || ""}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                transportGST: e.target.value.toUpperCase(),
+                              })
+                            }
+                            placeholder="Transport GSTIN"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none uppercase"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                            Transport Phone
+                          </label>
+                          <input
+                            type="text"
+                            name="transportPhone"
+                            value={formData.transportPhone || ""}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                transportPhone: e.target.value.replace(
+                                  /\D/g,
+                                  ""
+                                ),
+                              })
+                            }
+                            maxLength={10}
+                            placeholder="10-digit phone"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                          />
+                        </div>
+                        <div className="col-span-2">
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                            Transport Address
+                          </label>
+                          <textarea
+                            name="transportAddress"
+                            value={formData.transportAddress || ""}
+                            onChange={handleChange}
+                            rows="2"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                            placeholder="Transport office or godown address..."
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </>
                 )}
               </div>
 
