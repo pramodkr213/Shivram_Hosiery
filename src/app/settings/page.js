@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
-  FiSave, FiUser, FiLock, FiShield, FiCheck, FiGrid, FiPlus, FiTrash2, FiEdit3, FiUsers, FiInfo
+  FiSave, FiUser, FiLock, FiShield, FiX, FiCheck, FiGrid, FiPlus, FiTrash2, FiEdit3, FiUsers, FiInfo
 } from "react-icons/fi";
 import api from "@/utils/api";
 import { SYSTEM_MODULES } from "@/utils/navigationConfig";
