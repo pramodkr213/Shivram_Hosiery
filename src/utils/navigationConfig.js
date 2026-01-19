@@ -7,7 +7,8 @@ import {
   FiBarChart2, FiAlertTriangle, FiTarget,
   FiRotateCcw, FiShield,
   FiPlusCircle,
-  FiBriefcase 
+  FiBriefcase,
+  FiExternalLink 
 } from "react-icons/fi";
 import { PiDress } from "react-icons/pi";
 
@@ -18,16 +19,22 @@ export const SYSTEM_MODULES = [
     icon: FiGrid,
     key: "dashboard"
   },
+  { 
+    name: "Work Pilot", 
+    href: "https://shf.lrbcloud.ai", 
+    icon: FiExternalLink,
+    key: "shf_portal",
+    target: "_blank" 
+  },
   {
     groupName: "Sales Hub",
     icon: FiActivity,
-    key: "sales", // 🎯 Permission Key for Sales Hub
+    key: "sales", 
     items: [
       { name: "Leads & Enquiries", href: "/sales/leads", icon: FiActivity },
       { name: "Customer Master", href: "/sales/customers", icon: FiBriefcase },
       { name: "Quotations", href: "/sales/quotes", icon: FiFileText },
       { name: "Sales Orders", href: "/sales/orders", icon: FiShoppingCart },
-      // 🚛 Dispatch is now officially part of the Sales Hub 'sales' key
       { name: "Dispatch", href: "/dispatch", icon: FiTruck }, 
       { name: "Return Request", href: "/returns", icon: FiRotateCcw }, 
       { name: "Log Expense", href: "/sales/expenses/new", icon: FiPlusSquare },

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import {
-  FiPlus, FiTrash2, FiLayers, FiTag, FiBox, FiX, FiSave, FiEdit3, FiSearch
+  FiPlus, FiTrash2, FiLayers, FiTag, FiBox, FiX, FiSave, FiEdit3, FiSearch, FiPackage
 } from "react-icons/fi";
 import { FaRupeeSign } from "react-icons/fa";
 import api from '@/utils/api';
@@ -15,7 +15,7 @@ export default function ProductForm({ onClose, onSuccess, initialData = null }) 
   const [colors, setColors] = useState([]);
   const [availableSubCats, setAvailableSubCats] = useState([]);
   
-  // 🟢 NEW: Quick Add States
+  // Quick Add States
   const [showModal, setShowModal] = useState(null); // 'CATEGORY', 'SUBCAT', 'FABRIC', 'COLOR'
   const [newItemValue, setNewItemValue] = useState("");
   const [isAdding, setIsAdding] = useState(false);
@@ -24,6 +24,9 @@ export default function ProductForm({ onClose, onSuccess, initialData = null }) 
     name: "", sku: "", category: "", subCategory: "", fabricType: "", color: "",
     costPerUnit: "", sellingPrice: "", 
     avgConsumption: "", leadTime: "", safetyStock: "",
+    // 🟢 RESTORED: Stock Init Fields
+    openingStock: "", 
+    batchNumber: "",
     bom: [],
   });
 
@@ -59,6 +62,8 @@ export default function ProductForm({ onClose, onSuccess, initialData = null }) 
                 avgConsumption: initialData.avg || initialData.avgConsumption || 0,
                 leadTime: initialData.lead || initialData.leadTime || 0,
                 safetyStock: initialData.safety || initialData.safetyStock || 0,
+                openingStock: 0, // Hidden during edit
+                batchNumber: "", // Hidden during edit
                 bom: formattedBom
             });
 
@@ -91,43 +96,28 @@ export default function ProductForm({ onClose, onSuccess, initialData = null }) 
     setFormData({ ...formData, bom: newBom });
   };
 
-  // 🟢 NEW: HANDLE DYNAMIC MASTER ADDITION
   const handleQuickAdd = async () => {
     if (!newItemValue.trim()) return;
     setIsAdding(true);
-
     try {
         let response;
-        // 1. ADD NEW CATEGORY
         if (showModal === 'CATEGORY') {
             response = await api.post("/master/categories", { name: newItemValue, subCategories: [] });
             setCategories([...categories, response.data]); 
             setFormData(prev => ({ ...prev, category: newItemValue, subCategory: "" }));
             setAvailableSubCats([]);
-        } 
-        
-        // 2. ADD NEW SUB-CATEGORY (Requires Category to be selected first)
-        else if (showModal === 'SUBCAT') {
+        } else if (showModal === 'SUBCAT') {
             const currentCat = categories.find(c => c.name === formData.category);
             if (!currentCat) throw new Error("Select a Category first.");
-            
-            // We assume backend has an endpoint to push subcategory, usually a PUT on the category
             const updatedSubs = [...currentCat.subCategories, newItemValue];
             await api.put(`/master/categories/${currentCat._id}`, { subCategories: updatedSubs });
-            
-            // Update local state
             const updatedCats = categories.map(c => c._id === currentCat._id ? { ...c, subCategories: updatedSubs } : c);
             setCategories(updatedCats);
             setAvailableSubCats(updatedSubs);
             setFormData(prev => ({ ...prev, subCategory: newItemValue }));
-        } 
-        
-        // 3. ADD NEW FABRIC OR COLOR (Using Attributes Master)
-        else if (showModal === 'FABRIC' || showModal === 'COLOR') {
+        } else if (showModal === 'FABRIC' || showModal === 'COLOR') {
             const type = showModal === 'FABRIC' ? 'fabric' : 'color';
-            // Assuming endpoint accepts { type: 'fabric', value: 'Silk' }
             await api.post("/master/attributes", { type, value: newItemValue });
-            
             if (type === 'fabric') {
                 setFabrics([...fabrics, newItemValue]);
                 setFormData(prev => ({ ...prev, fabricType: newItemValue }));
@@ -136,11 +126,9 @@ export default function ProductForm({ onClose, onSuccess, initialData = null }) 
                 setFormData(prev => ({ ...prev, color: newItemValue }));
             }
         }
-
         alert(`${showModal} Added Successfully!`);
         setShowModal(null);
         setNewItemValue("");
-
     } catch (error) {
         alert("Failed to add: " + (error.response?.data?.msg || error.message));
     } finally {
@@ -201,69 +189,63 @@ export default function ProductForm({ onClose, onSuccess, initialData = null }) 
               </div>
             </div>
 
-            {/* Row 2: Dynamic Details with Quick Add */}
-<div className="grid grid-cols-1 md:grid-cols-4 gap-6 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-   
-   {/* 🟢 CATEGORY */}
-   <div className="space-y-2">
-    <label className={labelClass}>
-        Category 
-        <button type="button" onClick={() => setShowModal('CATEGORY')} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
-    </label>
-    <select className={inputClass} value={formData.category} onChange={handleCategoryChange} required>
-      <option value="">Select Category</option>
-      {categories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
-    </select>
-  </div>
+            {/* Row 2: Dynamic Details */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+               <div className="space-y-2">
+                <label className={labelClass}>
+                    Category 
+                    <button type="button" onClick={() => setShowModal('CATEGORY')} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
+                </label>
+                <select className={inputClass} value={formData.category} onChange={handleCategoryChange} required>
+                  <option value="">Select Category</option>
+                  {categories.map((c) => <option key={c._id} value={c.name}>{c.name}</option>)}
+                </select>
+              </div>
 
-  {/* 🟢 SUB-CATEGORY */}
-  <div className="space-y-2">
-    <label className={labelClass}>
-        Sub-Category
-        <button type="button" onClick={() => { 
-            if(!formData.category) return alert("Select Category First"); 
-            setShowModal('SUBCAT'); 
-        }} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
-    </label>
-    <select className={inputClass} value={formData.subCategory} onChange={(e) => setFormData({ ...formData, subCategory: e.target.value })} disabled={!formData.category}>
-      <option value="">Select Sub</option>
-      {availableSubCats.map((sub) => <option key={sub} value={sub}>{sub}</option>)}
-    </select>
-  </div>
+              <div className="space-y-2">
+                <label className={labelClass}>
+                    Sub-Category
+                    <button type="button" onClick={() => { 
+                        if(!formData.category) return alert("Select Category First"); 
+                        setShowModal('SUBCAT'); 
+                    }} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
+                </label>
+                <select className={inputClass} value={formData.subCategory} onChange={(e) => setFormData({ ...formData, subCategory: e.target.value })} disabled={!formData.category}>
+                  <option value="">Select Sub</option>
+                  {availableSubCats.map((sub) => <option key={sub} value={sub}>{sub}</option>)}
+                </select>
+              </div>
 
-  {/* 🟢 FABRIC - UPDATED: SEARCHABLE FROM RAW MATERIALS & REMOVED PLUS ICON */}
-  <div className="space-y-2">
-    <label className={labelClass}>Fabric</label>
-    <div className="relative group">
-      <FiSearch className="absolute left-3 top-3.5 text-slate-400 z-10" size={14} />
-      <input 
-        list="fabric-materials-list"
-        className={`${inputClass} pl-10`} 
-        placeholder="Search Raw Materials..."
-        value={formData.fabricType} 
-        onChange={(e) => setFormData({ ...formData, fabricType: e.target.value })}
-      />
-      <datalist id="fabric-materials-list">
-        {/* Mapping from Raw Materials Name as requested */}
-        {materials.map((m) => (
-          <option key={m._id} value={m.name} />
-        ))}
-      </datalist>
-    </div>
-  </div>
+              <div className="space-y-2">
+                <label className={labelClass}>Fabric</label>
+                <div className="relative group">
+                  <FiSearch className="absolute left-3 top-3.5 text-slate-400 z-10" size={14} />
+                  <input 
+                    list="fabric-materials-list"
+                    className={`${inputClass} pl-10`} 
+                    placeholder="Search Raw Materials..."
+                    value={formData.fabricType} 
+                    onChange={(e) => setFormData({ ...formData, fabricType: e.target.value })}
+                  />
+                  <datalist id="fabric-materials-list">
+                    {materials.map((m) => (
+                      <option key={m._id} value={m.name} />
+                    ))}
+                  </datalist>
+                </div>
+              </div>
 
-  {/* 🟢 COLOR */}
-  <div className="space-y-2">
-    <label className={labelClass}>
-        Color
-        <button type="button" onClick={() => setShowModal('COLOR')} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
-    </label>
-    <select className={inputClass} value={formData.color} onChange={(e) => setFormData({ ...formData, color: e.target.value })}>
-      <option value="">Select Color</option>
-      {colors.map((c) => <option key={c} value={c}>{c}</option>)}
-    </select>
-  </div>
-</div>
+              <div className="space-y-2">
+                <label className={labelClass}>
+                    Color
+                    <button type="button" onClick={() => setShowModal('COLOR')} className="text-blue-600 hover:bg-blue-100 p-1 rounded"><FiPlus/></button>
+                </label>
+                <select className={inputClass} value={formData.color} onChange={(e) => setFormData({ ...formData, color: e.target.value })}>
+                  <option value="">Select Color</option>
+                  {colors.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+            </div>
 
             {/* Row 3: Planning Metrics */}
             <div className="grid grid-cols-3 gap-6 bg-blue-50/50 p-4 rounded-xl border border-blue-100">
@@ -293,6 +275,34 @@ export default function ProductForm({ onClose, onSuccess, initialData = null }) 
                 </div>
             </div>
 
+            {/* 🟢 RESTORED: Row 5: Initial Stock (Only for New Products) */}
+            {!initialData && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-amber-50 p-4 rounded-2xl border border-amber-100">
+                    <div className="space-y-2">
+                        <label className="text-xs font-bold text-amber-700 uppercase flex items-center gap-2">
+                            <FiPackage /> Opening Stock Quantity
+                        </label>
+                        <input 
+                            type="number" 
+                            className="w-full bg-white border border-amber-200 rounded-xl p-3 text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-amber-500" 
+                            value={formData.openingStock} 
+                            onChange={(e) => setFormData({ ...formData, openingStock: e.target.value })} 
+                            placeholder="Current physical stock..."
+                        />
+                    </div>
+                    <div className="space-y-2">
+                        <label className="text-xs font-bold text-amber-700 uppercase">Initial Batch / Lot No.</label>
+                        <input 
+                            type="text" 
+                            className="w-full bg-white border border-amber-200 rounded-xl p-3 text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-amber-500" 
+                            value={formData.batchNumber} 
+                            onChange={(e) => setFormData({ ...formData, batchNumber: e.target.value })} 
+                            placeholder="e.g. OPENING-2024"
+                        />
+                    </div>
+                </div>
+            )}
+
             {/* BOM */}
             <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200">
                 <div className="flex justify-between mb-4">
@@ -314,7 +324,7 @@ export default function ProductForm({ onClose, onSuccess, initialData = null }) 
                 <FiSave /> {initialData ? 'Update Product' : 'Save Product Master'}
             </button>
 
-            {/* 🟢 QUICK ADD MODAL */}
+            {/* QUICK ADD MODAL */}
             {showModal && (
                 <div className="absolute inset-0 bg-white/95 z-[70] flex items-center justify-center rounded-3xl animate-in zoom-in-95">
                     <div className="w-full max-w-sm p-6 text-center">

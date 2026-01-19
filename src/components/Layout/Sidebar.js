@@ -117,13 +117,15 @@ export default function Sidebar() {
                   <div className="mt-3 ml-6 space-y-2 border-l-2 border-slate-800 pl-5 animate-in slide-in-from-left-2">
                     {childItemsWithAccess.map((subItem, subIndex) => (
                       <Link 
-                        key={`sub-${subIndex}`} 
-                        href={subItem.href} 
-                        className={`block px-5 py-3 text-sm font-bold rounded-xl transition-all duration-200 
-                        ${isActive(subItem.href) ? "bg-indigo-600 text-white shadow-xl shadow-indigo-900/40" : "text-slate-400 hover:text-white hover:bg-slate-800"}`}
-                      >
-                         {subItem.name}
-                      </Link>
+                      key={`sub-${subIndex}`} 
+                      href={subItem.href}
+                      target={subItem.target || "_self"} // 🎯 This enables new tab support
+                      rel={subItem.target === "_blank" ? "noopener noreferrer" : undefined}
+                      className={`block px-5 py-3 text-sm font-bold rounded-xl transition-all duration-200 
+                      ${isActive(subItem.href) ? "bg-indigo-600 text-white shadow-xl shadow-indigo-900/40" : "text-slate-400 hover:text-white hover:bg-slate-800"}`}
+                    >
+                       {subItem.name}
+                    </Link>
                     ))}
                   </div>
                 )}
@@ -135,14 +137,16 @@ export default function Sidebar() {
           
           return (
             <Link 
-              key={`standalone-${index}`} 
-              href={item.href} 
-              className={`flex items-center px-5 py-4 text-xs font-black uppercase tracking-widest rounded-2xl transition-all duration-200 group mb-2 
-              ${isActive(item.href) ? "bg-indigo-600 text-white shadow-xl shadow-indigo-900/40" : "text-slate-400 hover:text-white hover:bg-slate-800"}`}
-            >
-              <item.icon className={`w-5 h-5 mr-4 ${isActive(item.href) ? "text-white" : "text-slate-500 group-hover:text-slate-300"}`} />
-              {item.name}
-            </Link>
+  key={`standalone-${index}`} 
+  href={item.href}
+  target={item.target || "_self"} // 🎯 This enables new tab support
+  rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
+  className={`flex items-center px-5 py-4 text-xs font-black uppercase tracking-widest rounded-2xl transition-all duration-200 group mb-2 
+  ${isActive(item.href) ? "bg-indigo-600 text-white shadow-xl shadow-indigo-900/40" : "text-slate-400 hover:text-white hover:bg-slate-800"}`}
+>
+  <item.icon className={`w-5 h-5 mr-4 ${isActive(item.href) ? "text-white" : "text-slate-500 group-hover:text-slate-300"}`} />
+  {item.name}
+</Link>
           );
         })}
 
