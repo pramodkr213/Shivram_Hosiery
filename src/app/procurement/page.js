@@ -17,6 +17,9 @@ import {
   FiRefreshCw,
   FiMapPin,
   FiMail,
+  FiSearch,
+  FiFilter,
+  FiLayers,
 } from "react-icons/fi";
 
 export default function ProcurementPage() {
@@ -25,17 +28,18 @@ export default function ProcurementPage() {
   const [products, setProducts] = useState([]);
   const [activeTab, setActiveTab] = useState("RM");
   const [showVendorModal, setShowVendorModal] = useState(false);
-  // Add these near your other useState declarations
   const [isSubmittingVendor, setIsSubmittingVendor] = useState(false);
   const [isProcessingPurchase, setIsProcessingPurchase] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
-  const [selectedItem, setSelectedItem] = useState(null); 
-  // --- STATE FOR PENDING REQUESTS ---
   const [pendingTrades, setPendingTrades] = useState([]);
   const [selectedJobId, setSelectedJobId] = useState(null);
-  const [searchingIndex, setSearchingIndex] = useState(null); // 🟢 FIX: This solves your ReferenceError
-  // 🟢 UPDATED STATE FOR NEW FIELDS
+  const [searchingIndex, setSearchingIndex] = useState(null);
+
+  // Filters for Critical Stock Section
+  const [critSearchQuery, setCritSearchQuery] = useState("");
+  const [critTypeFilter, setCritTypeFilter] = useState("ALL");
+
   const [newVendor, setNewVendor] = useState({
     name: "",
     category: "Material Supplier",
@@ -46,56 +50,20 @@ export default function ProcurementPage() {
     address: "",
   });
 
-  // 🟢 Add a new empty row to the PO
-  const addItemRow = () => {
-    setFormData(prev => ({
-      ...prev,
-      items: [
-        ...prev.items, 
-        { 
-          itemId: "", 
-          itemType: activeTab === "RM" ? "Raw Material" : "Finished Good", // 🟢 Set type here
-          qty: "", 
-          unitPrice: "", 
-          searchQuery: "" 
-        }
-      ]
-    }));
-  };
-
-// 🟢 Remove a specific row
-const removeItemRow = (index) => {
-  if (formData.items.length === 1) return alert("At least one item is required.");
-  const newItems = formData.items.filter((_, i) => i !== index);
-  setFormData({ ...formData, items: newItems });
-};
-
-// 🟢 Update data for a specific row
-const updateItemRow = (index, field, value) => {
-  const newItems = [...formData.items];
-  newItems[index][field] = value;
-  setFormData({ ...formData, items: newItems });
-};
-
-// 🟢 Specific handler for the Search/Select inside a row
-const handleRowSelectItem = (index, item) => {
-  const newItems = [...formData.items];
-  newItems[index].itemId = item._id;
-  newItems[index].searchQuery = item.name;
-  // 🟢 CRITICAL: This MUST match the backend string exactly
-  newItems[index].itemType = activeTab === "RM" ? "Raw Material" : "Finished Good";
-  newItems[index].unitPrice = item.costPrice || item.unitCost || "";
-  setFormData({ ...formData, items: newItems });
-  setSearchResults([]); 
-};
-
-  // 🟢 UPDATED STATE: itemId and qty are now inside an array
-const [formData, setFormData] = useState({
-  vendor: "",
-  discountPercent: 0,
-  gstPercent: 18,
-  items: [{ itemId: "", itemType: "Raw Material", qty: "", unitPrice: "", searchQuery: "" }]
-});
+  const [formData, setFormData] = useState({
+    vendor: "",
+    discountPercent: 0,
+    gstPercent: 18,
+    items: [
+      {
+        itemId: "",
+        itemType: "Raw Material",
+        qty: "",
+        unitPrice: "",
+        searchQuery: "",
+      },
+    ],
+  });
 
   useEffect(() => {
     fetchData();
@@ -118,59 +86,126 @@ const [formData, setFormData] = useState({
     }
   };
 
-  // 1. LOGIC: IDENTIFY CRITICAL STOCK
-  const criticalMaterials = useMemo(() => {
-    if (!Array.isArray(materials)) return [];
-    return materials.filter((m) => {
-      const current = m.stock?.current || 0;
-      const safety = m.safetyStock || 0;
-      return safety > 0 && current <= safety;
+  // 1. IDENTIFY CRITICAL STOCK (RM + FG)
+  const criticalStock = useMemo(() => {
+    const critRM = (materials || [])
+      .filter((m) => {
+        const current = m.stock?.current || 0;
+        const safety = m.safetyStock || 0;
+        return safety > 0 && current <= safety;
+      })
+      .map((m) => ({
+        ...m,
+        type: "Raw Material",
+        currentVal: m.stock?.current || 0,
+        targetVal: m.safetyStock,
+      }));
+
+    const critFG = (products || [])
+      .filter((p) => {
+        const current = p.stock?.warehouse || 0;
+        const safety = p.safetyStock || p.stockAtLeast || 0;
+        return safety > 0 && current <= safety;
+      })
+      .map((p) => ({
+        ...p,
+        type: "Finished Good",
+        currentVal: p.stock?.warehouse || 0,
+        targetVal: p.safetyStock || p.stockAtLeast,
+      }));
+
+    const combined = [...critRM, ...critFG];
+
+    return combined.filter((item) => {
+      const matchesSearch = item.name
+        .toLowerCase()
+        .includes(critSearchQuery.toLowerCase());
+      const matchesType =
+        critTypeFilter === "ALL" ||
+        (critTypeFilter === "RM" && item.type === "Raw Material") ||
+        (critTypeFilter === "FG" && item.type === "Finished Good");
+      return matchesSearch && matchesType;
     });
-  }, [materials]);
+  }, [materials, products, critSearchQuery, critTypeFilter]);
+
+  const addItemRow = () => {
+    setFormData((prev) => ({
+      ...prev,
+      items: [
+        ...prev.items,
+        {
+          itemId: "",
+          itemType: activeTab === "RM" ? "Raw Material" : "Finished Good",
+          qty: "",
+          unitPrice: "",
+          searchQuery: "",
+        },
+      ],
+    }));
+  };
+
+  const removeItemRow = (index) => {
+    if (formData.items.length === 1)
+      return alert("At least one item is required.");
+    const newItems = formData.items.filter((_, i) => i !== index);
+    setFormData({ ...formData, items: newItems });
+  };
+
+  const updateItemRow = (index, field, value) => {
+    const newItems = [...formData.items];
+    newItems[index][field] = value;
+    setFormData({ ...formData, items: newItems });
+  };
+
+  const handleRowSelectItem = (index, item) => {
+    const newItems = [...formData.items];
+    newItems[index].itemId = item._id;
+    newItems[index].searchQuery = item.name;
+    newItems[index].itemType =
+      activeTab === "RM" ? "Raw Material" : "Finished Good";
+    newItems[index].unitPrice = item.costPrice || item.unitCost || "";
+    setFormData({ ...formData, items: newItems });
+    setSearchResults([]);
+  };
 
   const calculateTotal = () => {
     const subtotal = formData.items.reduce((acc, item) => {
       const qty = Number(item.qty || 0);
       const price = Number(item.unitPrice || 0);
-      return acc + (qty * price);
+      return acc + qty * price;
     }, 0);
-  
     const disc = Number(formData.discountPercent || 0);
     const gst = Number(formData.gstPercent || 0);
-  
     const discountAmount = subtotal * (disc / 100);
     const taxableAmount = subtotal - discountAmount;
-    const finalTotal = taxableAmount + (taxableAmount * (gst / 100));
-    
-    // 🎯 FIX: Return a raw number for logic, use .toFixed(2) only in the JSX display
-    return finalTotal; 
+    return taxableAmount + taxableAmount * (gst / 100);
   };
 
-  // 2. ACTION: PRE-FILL FORM FOR RESTOCKING (🟢 UPDATED TO SCROLL TO TOP)
-  const handleRestock = (material) => {
-    setActiveTab("RM");
-    const current = material.stock?.current || 0;
-    const safety = material.safetyStock || 0;
+  const handleRestock = (item) => {
+    const isRM = item.type === "Raw Material";
+    setActiveTab(isRM ? "RM" : "FG");
+
+    const current = item.currentVal;
+    const safety = item.targetVal;
     const deficit = Math.max(0, safety - current);
     const suggestedQty = deficit === 0 ? 10 : deficit;
-  
-    setFormData(prev => ({
+
+    setFormData((prev) => ({
       ...prev,
       vendor: "",
-      // 🎯 Targeted reset for the first row
-      items: [{
-        itemId: material._id,
-        itemType: "Raw Material",
-        qty: suggestedQty,
-        unitPrice: "",
-        searchQuery: material.name // 🟢 This fills the text box automatically
-      }]
+      items: [
+        {
+          itemId: item._id,
+          itemType: item.type,
+          qty: suggestedQty,
+          unitPrice: "",
+          searchQuery: item.name,
+        },
+      ],
     }));
-  
+
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  
-
 
   const getVendorNameForCard = (req) => {
     if (!req.vendorId) return "Not Assigned";
@@ -183,7 +218,6 @@ const [formData, setFormData] = useState({
 
   const handleLoadRequest = (req) => {
     setActiveTab("FG");
-
     let matchedVendorId = "";
     if (req.vendorId) {
       if (typeof req.vendorId === "object" && req.vendorId._id) {
@@ -192,50 +226,40 @@ const [formData, setFormData] = useState({
         const directMatch = vendors.find((v) => v._id === req.vendorId);
         if (directMatch) matchedVendorId = directMatch._id;
         else {
-          const nameMatch = vendors.find(v => v.name.toLowerCase().trim() === String(req.vendorId).toLowerCase().trim());
+          const nameMatch = vendors.find(
+            (v) =>
+              v.name.toLowerCase().trim() ===
+              String(req.vendorId).toLowerCase().trim()
+          );
           if (nameMatch) matchedVendorId = nameMatch._id;
         }
       }
     }
-
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       vendor: matchedVendorId,
-      items: [{
-        itemId: req.productId?._id,
-        itemType: "Finished Good",
-        qty: req.totalQty,
-        unitPrice: req.unitCost || req.cost || "",
-        searchQuery: req.productId?.name || "" // 🟢 Automatically fills the search box
-      }]
+      items: [
+        {
+          itemId: req.productId?._id,
+          itemType: "Finished Good",
+          qty: req.totalQty,
+          unitPrice: req.unitCost || req.cost || "",
+          searchQuery: req.productId?.name || "",
+        },
+      ],
     }));
-
     setSelectedJobId(req._id);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const handleSelectItem = (item) => {
-    setFormData(prev => ({
-      ...prev,
-      // 🎯 itemId is correctly set
-      itemId: item._id,          
-      // 🎯 FIX: Explicitly check the active tab to set the correct type
-      itemType: activeTab === "RM" ? "Raw Material" : "Finished Good",
-      unitPrice: item.costPrice || item.unitCost || "" 
-    }));
-    
-    setSearchQuery(item.name);   
-    setSearchResults([]);        
-  };
+
   const handlePurchase = async (e) => {
     if (e) e.preventDefault();
-    
-    const isListValid = formData.items.every(item => item.itemId && Number(item.qty) > 0);
-    
+    const isListValid = formData.items.every(
+      (item) => item.itemId && Number(item.qty) > 0
+    );
     if (!formData.vendor) return alert("Please select a vendor.");
-    if (!selectedJobId && !isListValid) {
-      return alert("Please ensure all items have a name and quantity selected.");
-    }
-  
+    if (!selectedJobId && !isListValid)
+      return alert("Ensure all items are selected.");
     setIsProcessingPurchase(true);
     try {
       if (selectedJobId) {
@@ -246,42 +270,45 @@ const [formData, setFormData] = useState({
         });
         alert("Trading PO Created! 🚀");
       } else {
-        // 🎯 THE FIX: Construct the specific payload the backend requires
         const payload = {
-          vendorId: formData.vendor, // Backend maps this to vendor_id
-          items: formData.items.map(item => ({
+          vendorId: formData.vendor,
+          items: formData.items.map((item) => ({
             itemId: item.itemId,
             itemName: item.searchQuery,
             itemType: item.itemType,
-            qty: Number(item.qty),      // Ensure it's a number
-            rate: Number(item.unitPrice) // Ensure it's a number
+            qty: Number(item.qty),
+            rate: Number(item.unitPrice),
           })),
           discountPercent: Number(formData.discountPercent || 0),
           gstPercent: Number(formData.gstPercent || 18),
-          totalAmount: Number(calculateTotal()) // 🎯 Fixes the NaN error
+          totalAmount: Number(calculateTotal()),
         };
-  
         await api.post("/procurement/purchase", payload);
         alert("Purchase Order Created Successfully! ✅");
       }
-  
-      // RESET STATE
       setSelectedJobId(null);
       setFormData({
         vendor: "",
         discountPercent: 0,
         gstPercent: 18,
-        items: [{ itemId: "", itemType: "Raw Material", qty: "", unitPrice: "", searchQuery: "" }]
+        items: [
+          {
+            itemId: "",
+            itemType: "Raw Material",
+            qty: "",
+            unitPrice: "",
+            searchQuery: "",
+          },
+        ],
       });
       fetchData();
-  
     } catch (error) {
-      console.error("Purchase Error:", error.response?.data || error.message);
-      alert("Error: " + (error.response?.data?.msg || "Validation failed. Check all fields."));
+      alert("Error: " + (error.response?.data?.msg || "Validation failed."));
     } finally {
       setIsProcessingPurchase(false);
     }
   };
+
   const handleAddVendor = async (e) => {
     e.preventDefault();
     setIsSubmittingVendor(true);
@@ -326,7 +353,6 @@ const [formData, setFormData] = useState({
   return (
     <AuthGuard requiredPermission="procurement">
       <div className="space-y-8 ml-7 animate-in fade-in">
-        {/* 🟢 1. HEADER (STAYS ON TOP) */}
         <div className="border-b border-slate-200 pb-6 flex justify-between items-end">
           <div>
             <h1 className="text-3xl font-extrabold text-slate-900">
@@ -344,9 +370,7 @@ const [formData, setFormData] = useState({
           </button>
         </div>
 
-        {/* 🟢 2. MAIN WORKSPACE (PURCHASE FORM & VENDORS MOVED TO TOP) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* PURCHASE FORM ENTRY */}
+        <div className="gap-8">
           <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 h-fit scroll-mt-10">
             <h3 className="font-bold text-xl mb-6 flex items-center gap-2 text-slate-800">
               <FiShoppingCart />
@@ -362,11 +386,7 @@ const [formData, setFormData] = useState({
                 type="button"
                 onClick={() => {
                   setActiveTab("RM");
-                  setFormData({
-                    ...formData,
-                    itemType: "Raw Material",
-                    itemId: "",
-                  });
+                  setFormData({ ...formData, itemType: "Raw Material" });
                   setSelectedJobId(null);
                 }}
                 className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${
@@ -381,11 +401,7 @@ const [formData, setFormData] = useState({
                 type="button"
                 onClick={() => {
                   setActiveTab("FG");
-                  setFormData({
-                    ...formData,
-                    itemType: "Finished Good",
-                    itemId: "",
-                  });
+                  setFormData({ ...formData, itemType: "Finished Good" });
                 }}
                 className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${
                   activeTab === "FG"
@@ -414,9 +430,7 @@ const [formData, setFormData] = useState({
                     value={formData.vendor}
                     required
                   >
-                    <option value="" className="text-slate-400">
-                      -- Choose Vendor --
-                    </option>
+                    <option value="">-- Choose Vendor --</option>
                     {filteredVendors.map((v) => (
                       <option key={v._id} value={v._id}>
                         {v.name}
@@ -430,128 +444,142 @@ const [formData, setFormData] = useState({
               </div>
 
               <div className="space-y-6">
-  {formData.items.map((item, index) => (
-    <div key={index} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 relative animate-in slide-in-from-left-2">
-      {formData.items.length > 1 && (
-        <button 
-          onClick={() => removeItemRow(index)}
-          className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
-        >
-          <FiX size={14} />
-        </button>
-      )}
+                {formData.items.map((item, index) => (
+                  <div
+                    key={index}
+                    className="p-4 bg-slate-50 rounded-2xl border border-slate-200 relative animate-in slide-in-from-left-2"
+                  >
+                    {formData.items.length > 1 && (
+                      <button
+                        onClick={() => removeItemRow(index)}
+                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
+                      >
+                        <FiX size={14} />
+                      </button>
+                    )}
+                    <div className="grid grid-cols-1 gap-4">
+                      <div className="relative">
+                        <label className="text-[10px] font-black text-slate-400 uppercase mb-1 block">
+                          Item Name
+                        </label>
+                        <input
+                          type="text"
+                          className="w-full p-3 border border-slate-200 rounded-xl font-bold text-sm"
+                          placeholder="Search item..."
+                          value={item.searchQuery}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            updateItemRow(index, "searchQuery", val);
+                            updateItemRow(index, "itemId", "");
+                            const list =
+                              activeTab === "RM" ? materials : products;
+                            const filtered = list.filter((i) =>
+                              i.name.toLowerCase().includes(val.toLowerCase())
+                            );
+                            setSearchResults(
+                              filtered.length > 0 ? filtered : []
+                            );
+                            setSearchingIndex(index);
+                          }}
+                        />
+                        {searchResults.length > 0 &&
+                          searchingIndex === index && (
+                            <div className="absolute z-50 w-full mt-1 bg-white border rounded-xl shadow-2xl max-h-40 overflow-y-auto">
+                              {searchResults.map((res) => (
+                                <div
+                                  key={res._id}
+                                  onClick={() =>
+                                    handleRowSelectItem(index, res)
+                                  }
+                                  className="p-3 hover:bg-blue-50 cursor-pointer font-bold text-xs"
+                                >
+                                  {res.name}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <input
+                          type="number"
+                          placeholder="Qty"
+                          className="p-3 border border-slate-200 rounded-xl font-bold text-sm"
+                          value={item.qty}
+                          onChange={(e) =>
+                            updateItemRow(index, "qty", e.target.value)
+                          }
+                        />
+                        <input
+                          type="number"
+                          placeholder="Rate"
+                          className="p-3 border border-slate-200 rounded-xl font-bold text-sm"
+                          value={item.unitPrice}
+                          onChange={(e) =>
+                            updateItemRow(index, "unitPrice", e.target.value)
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={addItemRow}
+                  className="w-full py-3 border-2 border-dashed border-slate-300 rounded-xl text-slate-500 font-bold text-xs uppercase hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
+                >
+                  <FiPlus /> Add Another Product
+                </button>
+              </div>
 
-      <div className="grid grid-cols-1 gap-4">
-        {/* Search Input for this specific row */}
-        <div className="relative">
-          <label className="text-[10px] font-black text-slate-400 uppercase mb-1 block">Item Name</label>
-          <input
-            type="text"
-            className="w-full p-3 border border-slate-200 rounded-xl font-bold text-sm"
-            placeholder="Search item..."
-            value={item.searchQuery}
-            onChange={(e) => {
-              const val = e.target.value;
-              // 1. Update visual text for this row
-              updateItemRow(index, 'searchQuery', val);
-              
-              // 2. 🛡️ CRITICAL: If they are typing, the old ID is now invalid
-              updateItemRow(index, 'itemId', ""); 
-            
-              // 3. Filter list
-              const list = activeTab === "RM" ? materials : products;
-              const filtered = list.filter(i => i.name.toLowerCase().includes(val.toLowerCase()));
-              setSearchResults(filtered.length > 0 ? filtered : []);
-              setSearchingIndex(index); 
-            }}
-          />
-          {/* Dropdown for this row */}
-          {searchResults.length > 0 && searchingIndex === index && (
-            <div className="absolute z-50 w-full mt-1 bg-white border rounded-xl shadow-2xl max-h-40 overflow-y-auto">
-              {searchResults.map((res) => (
-                <div key={res._id} onClick={() => handleRowSelectItem(index, res)} className="p-3 hover:bg-blue-50 cursor-pointer font-bold text-xs">
-                  {res.name}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <input
-            type="number"
-            placeholder="Qty"
-            className="p-3 border border-slate-200 rounded-xl font-bold text-sm"
-            value={item.qty}
-            onChange={(e) => updateItemRow(index, 'qty', e.target.value)}
-          />
-          <input
-            type="number"
-            placeholder="Rate"
-            className="p-3 border border-slate-200 rounded-xl font-bold text-sm"
-            value={item.unitPrice}
-            onChange={(e) => updateItemRow(index, 'unitPrice', e.target.value)}
-          />
-        </div>
-      </div>
-    </div>
-  ))}
-
-  <button
-    type="button"
-    onClick={addItemRow}
-    className="w-full py-3 border-2 border-dashed border-slate-300 rounded-xl text-slate-500 font-bold text-xs uppercase hover:bg-slate-50 hover:border-slate-400 transition-all flex items-center justify-center gap-2"
-  >
-    <FiPlus /> Add Another Product
-  </button>
-</div>
-
-              <div className="grid grid-cols-2 gap-4">
-                
-                
-                <div className="grid grid-cols-2 gap-4 mt-4">
+              <div className="grid grid-cols-2 gap-4 mt-4">
                 <div>
-    <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">Discount (%)</label>
-    <input 
-      type="number" 
-      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"
-      // 🟢 FIX: Use ?? 0 to ensure value is never undefined
-      value={formData.discountPercent ?? 0}
-      onChange={(e) => setFormData({ ...formData, discountPercent: e.target.value })}
-    />
-  </div>
-  <div>
-    <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">GST (%)</label>
-    <input 
-      type="number" 
-      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"
-      // 🟢 FIX: Use ?? 18 to ensure value is never undefined
-      value={formData.gstPercent ?? 18}
-      onChange={(e) => setFormData({ ...formData, gstPercent: e.target.value })}
-    />
-  </div>
-</div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">
+                    Discount (%)
+                  </label>
+                  <input
+                    type="number"
+                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    value={formData.discountPercent ?? 0}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        discountPercent: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">
+                    GST (%)
+                  </label>
+                  <input
+                    type="number"
+                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    value={formData.gstPercent ?? 18}
+                    onChange={(e) =>
+                      setFormData({ ...formData, gstPercent: e.target.value })
+                    }
+                  />
+                </div>
               </div>
 
               <div className="bg-slate-50 p-4 rounded-xl flex justify-between items-center border border-slate-100">
-    <span className="text-xs font-bold text-slate-400 uppercase">
-      Total Payable (Incl. GST)
-    </span>
-    <span className="text-2xl font-black text-slate-900">
-      ₹{calculateTotal().toFixed(2)}
-    </span>
-  </div>
+                <span className="text-xs font-bold text-slate-400 uppercase">
+                  Total Payable (Incl. GST)
+                </span>
+                <span className="text-2xl font-black text-slate-900">
+                  ₹{calculateTotal().toFixed(2)}
+                </span>
+              </div>
 
               <button
-                // 🟢 1. Disable the button physically during processing
                 disabled={isProcessingPurchase}
                 className={`w-full font-bold py-4 rounded-xl shadow-lg transition-all transform flex items-center justify-center gap-2 ${
-                  // 🟢 2. If processing, show gray. If not, keep your original color logic.
                   isProcessingPurchase
                     ? "bg-slate-400 cursor-not-allowed"
                     : selectedJobId
-                    ? "bg-purple-600 hover:bg-purple-700 shadow-purple-200 active:scale-[0.98]"
-                    : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-200 active:scale-[0.98]"
+                    ? "bg-purple-600 hover:bg-purple-700 active:scale-[0.98]"
+                    : "bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98]"
                 } text-white`}
               >
                 {isProcessingPurchase ? (
@@ -584,81 +612,9 @@ const [formData, setFormData] = useState({
               )}
             </form>
           </div>
-
-          {/* VENDORS LIST */}
-          <div className="space-y-6">
-            <h3 className="font-bold text-xl text-slate-800 flex items-center gap-2">
-              <FiUser /> My Suppliers & Vendors
-            </h3>
-            {vendors.length === 0 ? (
-              <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200 text-slate-400 font-medium">
-                No vendors added yet.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {vendors.map((vendor) => (
-                  <div
-                    key={vendor._id}
-                    className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all relative group"
-                  >
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="font-bold text-lg text-slate-800">
-                          {vendor.name}
-                        </h4>
-                        <span
-                          className={`text-[10px] uppercase font-bold px-2 py-1 rounded mt-1 inline-block ${
-                            vendor.category === "Material Supplier"
-                              ? "bg-blue-50 text-blue-700"
-                              : vendor.category === "Full Service Factory"
-                              ? "bg-purple-50 text-purple-700"
-                              : vendor.category === "Trading"
-                              ? "bg-purple-50 text-purple-700"
-                              : "bg-amber-50 text-amber-700"
-                          }`}
-                        >
-                          {vendor.category}
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => deleteVendor(vendor._id)}
-                        className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                      >
-                        <FiTrash2 />
-                      </button>
-                    </div>
-                    <div className="mt-4 grid grid-cols-2 gap-y-2 gap-x-4 text-xs font-bold text-slate-500">
-                      {vendor.phone && (
-                        <div className="flex items-center gap-1">
-                          <FiPhone /> {vendor.phone}
-                        </div>
-                      )}
-                      {vendor.email && (
-                        <div className="flex items-center gap-1">
-                          <FiMail /> {vendor.email}
-                        </div>
-                      )}
-                      {vendor.address && (
-                        <div className="flex items-center gap-1 col-span-2">
-                          <FiMapPin /> {vendor.address}
-                        </div>
-                      )}
-                      {vendor.gst && (
-                        <div className="col-span-2 text-slate-400 font-mono">
-                          GST: {vendor.gst}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* 🟢 3. NOTIFICATION & ALERT SECTIONS (MOVED TO BOTTOM) */}
         <div className="space-y-8 pt-6 border-t border-slate-100">
-          {/* PENDING FULL-BUY REQUESTS */}
           {Array.isArray(pendingTrades) && pendingTrades.length > 0 && (
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden animate-in slide-in-from-top-4">
               <div className="bg-purple-50 px-6 py-4 border-b border-purple-100 flex items-center justify-between">
@@ -669,7 +625,6 @@ const [formData, setFormData] = useState({
                   {pendingTrades.length} Action Items
                 </span>
               </div>
-
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -683,114 +638,50 @@ const [formData, setFormData] = useState({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {pendingTrades.map((req) => {
-                      const vendorName = getVendorNameForCard(req);
-                      const rate = req.unitCost || req.cost || 0;
-
-                      return (
-                        <tr
-                          key={req._id}
-                          className="hover:bg-slate-50 transition-colors group"
-                        >
-                          <td className="px-6 py-4">
-                            <span className="font-mono text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded">
-                              {req.jobId}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="font-bold text-slate-800 text-sm">
-                              {req.productId?.name || "Unknown Product"}
-                            </div>
-                            <div className="flex items-center gap-1 mt-0.5">
-                              <span className="bg-purple-100 text-purple-700 text-[8px] font-black px-1.5 py-0.5 rounded uppercase">
-                                Full Buy
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-2 text-slate-600 font-semibold text-xs">
-                              <FiUser className="text-slate-400" />
-                              {vendorName}
-                            </div>
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-2 text-slate-900 font-bold text-xs">
-                              <FiBox className="text-blue-500" />
-                              {req.totalQty} Units
-                            </div>
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-1 text-emerald-600 font-black text-sm">
-                              <FiTag className="text-emerald-400" size={14} />₹
-                              {rate.toLocaleString()}
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 text-right">
-                            <button
-                              onClick={() => handleLoadRequest(req)}
-                              className="bg-slate-900 text-white px-4 py-2 rounded-lg text-[10px] font-bold hover:bg-purple-600 transition-all flex items-center gap-2 ml-auto shadow-md shadow-slate-200"
-                            >
-                              Prepare PO <FiArrowDown />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* CRITICAL STOCK ALERT */}
-          {criticalMaterials.length > 0 && (
-            <div className="bg-white border border-red-100 rounded-2xl shadow-sm overflow-hidden animate-in slide-in-from-top-4">
-              <div className="bg-red-50 px-6 py-4 border-b border-red-100 flex items-center justify-between">
-                <h3 className="font-bold text-lg text-red-800 flex items-center gap-2">
-                  <FiActivity className="text-red-600" /> Critical Stock Levels
-                </h3>
-                <span className="bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full animate-pulse">
-                  {criticalMaterials.length} Items Low
-                </span>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="bg-red-50/30 text-red-900/50 uppercase text-[10px] font-bold border-b border-red-50">
-                      <th className="px-6 py-3">Material Name</th>
-                      <th className="px-6 py-3">Current Stock</th>
-                      <th className="px-6 py-3">Safety Level</th>
-                      <th className="px-6 py-3">Deficit</th>
-                      <th className="px-6 py-3 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-red-50">
-                    {criticalMaterials.map((m) => (
+                    {pendingTrades.map((req) => (
                       <tr
-                        key={m._id}
-                        className="hover:bg-red-50/40 transition-colors"
+                        key={req._id}
+                        className="hover:bg-slate-50 transition-colors group"
                       >
-                        <td className="px-6 py-3 font-bold text-slate-800">
-                          {m.name}
+                        <td className="px-6 py-4">
+                          <span className="font-mono text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded">
+                            {req.jobId}
+                          </span>
                         </td>
-                        <td className="px-6 py-3 font-mono font-bold text-red-600">
-                          {m.stock?.current || 0} {m.unit}
+                        <td className="px-6 py-4">
+                          <div className="font-bold text-slate-800 text-sm">
+                            {req.productId?.name || "Unknown Product"}
+                          </div>
+                          <div className="flex items-center gap-1 mt-0.5">
+                            <span className="bg-purple-100 text-purple-700 text-[8px] font-black px-1.5 py-0.5 rounded uppercase">
+                              Full Buy
+                            </span>
+                          </div>
                         </td>
-                        <td className="px-6 py-3 font-mono text-slate-500">
-                          {m.safetyStock || 0} {m.unit}
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2 text-slate-600 font-semibold text-xs">
+                            <FiUser className="text-slate-400" />
+                            {getVendorNameForCard(req)}
+                          </div>
                         </td>
-                        <td className="px-6 py-3 font-mono font-bold text-slate-700">
-                          -{" "}
-                          {(
-                            (m.safetyStock || 0) - (m.stock?.current || 0)
-                          ).toFixed(2)}
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2 text-slate-900 font-bold text-xs">
+                            <FiBox className="text-blue-500" />
+                            {req.totalQty} Units
+                          </div>
                         </td>
-                        <td className="px-6 py-3 text-right">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-1 text-emerald-600 font-black text-sm">
+                            <FiTag className="text-emerald-400" size={14} />₹
+                            {(req.unitCost || req.cost || 0).toLocaleString()}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-right">
                           <button
-                            onClick={() => handleRestock(m)}
-                            className="text-xs font-bold bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 ml-auto shadow-md shadow-red-100 transition-all"
+                            onClick={() => handleLoadRequest(req)}
+                            className="bg-slate-900 text-white px-4 py-2 rounded-lg text-[10px] font-bold hover:bg-purple-600 transition-all flex items-center gap-2 ml-auto shadow-md"
                           >
-                            <FiRefreshCw /> Restock
+                            Prepare PO <FiArrowDown />
                           </button>
                         </td>
                       </tr>
@@ -800,9 +691,138 @@ const [formData, setFormData] = useState({
               </div>
             </div>
           )}
+
+          {/* CRITICAL STOCK ALERT (RM + FG with TAB FILTERS) */}
+          <div className="bg-white border border-red-100 rounded-2xl shadow-sm overflow-hidden animate-in slide-in-from-top-4">
+            <div className="bg-red-50 px-6 py-4 border-b border-red-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <h3 className="font-bold text-lg text-red-800 flex items-center gap-2">
+                  <FiActivity className="text-red-600" /> Critical Stock Levels
+                </h3>
+                <span className="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">
+                  {criticalStock.length} Items Low
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center gap-4">
+                {/* Search Bar */}
+                <div className="relative w-full sm:w-64">
+                  <FiSearch
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    size={12}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Search alert list..."
+                    className="w-full pl-8 pr-3 py-2 border border-red-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-red-200"
+                    value={critSearchQuery}
+                    onChange={(e) => setCritSearchQuery(e.target.value)}
+                  />
+                </div>
+
+                {/* 🟢 NEW: Tab Buttons instead of Dropdown */}
+                <div className="flex bg-slate-100 p-1 rounded-xl border border-red-100 w-full sm:w-auto">
+                  <button
+                    onClick={() => setCritTypeFilter("ALL")}
+                    className={`flex-1 sm:flex-none px-4 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
+                      critTypeFilter === "ALL"
+                        ? "bg-red-500 text-white shadow-sm"
+                        : "text-slate-500 hover:bg-slate-200"
+                    }`}
+                  >
+                    All Items
+                  </button>
+                  <button
+                    onClick={() => setCritTypeFilter("RM")}
+                    className={`flex-1 sm:flex-none px-4 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
+                      critTypeFilter === "RM"
+                        ? "bg-red-500 text-white shadow-sm"
+                        : "text-slate-500 hover:bg-slate-200"
+                    }`}
+                  >
+                    Raw Material
+                  </button>
+                  <button
+                    onClick={() => setCritTypeFilter("FG")}
+                    className={`flex-1 sm:flex-none px-4 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
+                      critTypeFilter === "FG"
+                        ? "bg-red-500 text-white shadow-sm"
+                        : "text-slate-500 hover:bg-slate-200"
+                    }`}
+                  >
+                    Finished Goods
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="bg-red-50/30 text-red-900/50 uppercase text-[10px] font-bold border-b border-red-50">
+                    <th className="px-6 py-3">Item Details</th>
+                    <th className="px-6 py-3">Current Stock</th>
+                    <th className="px-6 py-3">Safety Level</th>
+                    <th className="px-6 py-3">Deficit</th>
+                    <th className="px-6 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-red-50">
+                  {criticalStock.map((item) => (
+                    <tr
+                      key={item._id}
+                      className="hover:bg-red-50/40 transition-colors"
+                    >
+                      <td className="px-6 py-3">
+                        <div className="font-bold text-slate-800">
+                          {item.name}
+                        </div>
+                        <div
+                          className={`text-[9px] font-black uppercase flex items-center gap-1 ${
+                            item.type === "Raw Material"
+                              ? "text-blue-500"
+                              : "text-purple-500"
+                          }`}
+                        >
+                          {item.type === "Raw Material" ? (
+                            <FiBox size={10} />
+                          ) : (
+                            <FiLayers size={10} />
+                          )}{" "}
+                          {item.type}
+                        </div>
+                      </td>
+                      <td className="px-6 py-3 font-mono font-bold text-red-600">
+                        {item.currentVal.toFixed(2)} {item.unit}
+                      </td>
+                      <td className="px-6 py-3 font-mono text-slate-500">
+                        {item.targetVal.toFixed(2)} {item.unit}
+                      </td>
+                      <td className="px-6 py-3 font-mono font-bold text-slate-700">
+                        - {(item.targetVal - item.currentVal).toFixed(2)}
+                      </td>
+                      <td className="px-6 py-3 text-right">
+                        <button
+                          onClick={() => handleRestock(item)}
+                          className="text-xs font-bold bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 ml-auto shadow-md transition-all"
+                        >
+                          <FiRefreshCw /> Restock
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {criticalStock.length === 0 && (
+                <div className="p-12 text-center text-slate-400 italic text-sm">
+                  No items matching current filters.
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
-        {/* VENDOR MODAL (STAYS SAME) */}
+        {/* VENDOR MODAL */}
         {showVendorModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in">
             <div className="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-100">
@@ -817,7 +837,7 @@ const [formData, setFormData] = useState({
               </div>
               <form onSubmit={handleAddVendor} className="p-6 space-y-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
+                  <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
                     Vendor Name
                   </label>
                   <input
@@ -831,7 +851,7 @@ const [formData, setFormData] = useState({
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
+                  <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
                     Category
                   </label>
                   <div className="relative">
@@ -856,10 +876,9 @@ const [formData, setFormData] = useState({
                     </div>
                   </div>
                 </div>
-
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
+                    <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
                       Phone
                     </label>
                     <input
@@ -872,7 +891,7 @@ const [formData, setFormData] = useState({
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
+                    <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
                       Email
                     </label>
                     <input
@@ -886,9 +905,8 @@ const [formData, setFormData] = useState({
                     />
                   </div>
                 </div>
-
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
+                  <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
                     Address
                   </label>
                   <textarea
@@ -901,9 +919,8 @@ const [formData, setFormData] = useState({
                     placeholder="Shop 12, Industrial Area..."
                   />
                 </div>
-
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
+                  <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
                     GST Number
                   </label>
                   <input
@@ -915,7 +932,6 @@ const [formData, setFormData] = useState({
                     placeholder="27ABCDE1234F1Z5"
                   />
                 </div>
-
                 <div className="flex gap-3 pt-2">
                   <button
                     type="button"
@@ -925,7 +941,7 @@ const [formData, setFormData] = useState({
                     Cancel
                   </button>
                   <button
-                    disabled={isSubmittingVendor} // 🟢 Prevents clicks
+                    disabled={isSubmittingVendor}
                     className={`flex-1 font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 ${
                       isSubmittingVendor
                         ? "bg-slate-400"
@@ -934,7 +950,7 @@ const [formData, setFormData] = useState({
                   >
                     {isSubmittingVendor ? (
                       <>
-                        <FiRefreshCw className="animate-spin" /> Saving...
+                        <FiRefreshCw className="animate-spin" /> Saving...{" "}
                       </>
                     ) : (
                       "Save Vendor"

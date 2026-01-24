@@ -1,4 +1,3 @@
-// frontend/src/app/production/StrategyModal.js
 "use client";
 import { useState, useEffect } from "react";
 import { FiX, FiPlus, FiTrash2, FiSave, FiAlertCircle } from "react-icons/fi";
@@ -12,12 +11,17 @@ export default function StrategyModal({
   aggregatedPlans,
 }) {
   // 🟢 CALCULATE OPTIMAL PLANNING LIMITS
-  const totalOrder = plan.totalQtyToMake;
+  // Handle Manual Plans vs Order Plans
+  const isManual = plan.isManual || !plan._id;
+
+  const totalOrder = plan.totalQtyToMake || 0;
   const alreadyPlanned = plan.plannedQty || 0;
   const alreadyDispatched = plan.dispatchedQty || 0;
 
-  // Remaining for this specific order
-  const remainingForOrder = isGlobal
+  // Remaining for this specific order (For manual, it's the full quantity requested)
+  const remainingForOrder = isManual
+    ? totalOrder
+    : isGlobal
     ? plan.unplannedQty
     : totalOrder - alreadyPlanned - alreadyDispatched;
 
@@ -27,7 +31,10 @@ export default function StrategyModal({
   const refillNeeded = Math.max(0, targetStock - currentStock);
 
   // 🟢 NEW LIMIT: Order Needs + Inventory Health Needs
-  const maxSuggestedToPlan = remainingForOrder + refillNeeded;
+  // If manual, we assume the user already entered what they want, but we show refill for context
+  const maxSuggestedToPlan = isManual
+    ? totalOrder
+    : remainingForOrder + refillNeeded;
 
   const [loading, setLoading] = useState(false);
   const [vendors, setVendors] = useState([]);
@@ -59,7 +66,9 @@ export default function StrategyModal({
     fetchVendors();
   }, []);
 
-  const jobWorkers = vendors.filter((v) => v.category === "Job Worker");
+  const jobWorkers = vendors.filter(
+    (v) => v.category === "Job Worker" || v.category === "Jobwork"
+  );
   const traders = vendors.filter(
     (v) => v.category === "Full Service Factory" || v.category === "Trading"
   );
@@ -68,7 +77,6 @@ export default function StrategyModal({
     const used = splits.reduce((acc, s) => acc + (Number(s.qty) || 0), 0);
     const remaining = maxSuggestedToPlan - used;
 
-    // We allow adding splits as long as we stay within suggested limits
     setSplits([
       ...splits,
       {
@@ -98,21 +106,15 @@ export default function StrategyModal({
     setSplits(
       splits.map((s) => {
         if (s.id !== id) return s;
-
-        // Clone the existing routing object
         let newRouting = { ...s.routing };
-
-        // 1. Update the actual field being changed (Cutting, Stitching, or Packing)
         newRouting[stage] = { ...newRouting[stage], [field]: value };
 
-        // 2. 🟢 FRONTEND LOCK: If the user is editing 'cutting', force 'stitching' to match
         if (stage === "cutting") {
           newRouting.stitching = {
             ...newRouting.stitching,
-            [field]: value, // This syncs both 'type' (In-house/Job Work) and 'vendorName'
+            [field]: value,
           };
         }
-
         return { ...s, routing: newRouting };
       })
     );
@@ -126,12 +128,15 @@ export default function StrategyModal({
     );
   };
 
-  // 🟢 UPDATED VALIDATION: Allow planning up to Suggested (Order + Refill)
   const totalAssigned = splits.reduce(
     (acc, s) => acc + (Number(s.qty) || 0),
     0
   );
-  const isValid = totalAssigned > 0 && totalAssigned <= maxSuggestedToPlan;
+
+  // Validation: Allow flexibility for manual plans
+  const isValid =
+    totalAssigned > 0 &&
+    (isManual ? true : totalAssigned <= maxSuggestedToPlan);
 
   const handleSubmit = async () => {
     if (!isValid)
@@ -158,16 +163,21 @@ export default function StrategyModal({
         return base;
       });
 
-      const payload = { planId: plan._id, splits: formattedSplits };
+      // 🟢 BRANCHED PAYLOAD: Manual vs Global vs Standard
+      let payload = { splits: formattedSplits };
 
-      if (isGlobal && aggregatedPlans?.length) {
-        await api.post("/production/confirm-strategy", {
-          ...payload,
-          planIds: aggregatedPlans.map((p) => p._id),
-        });
+      if (isManual) {
+        payload.productId = plan.product._id;
+        payload.totalQty = plan.totalQtyToMake;
+        payload.isManual = true;
+      } else if (isGlobal && aggregatedPlans?.length) {
+        payload.planIds = aggregatedPlans.map((p) => p._id);
+        payload.planId = plan._id;
       } else {
-        await api.post("/production/confirm-strategy", payload);
+        payload.planId = plan._id;
       }
+
+      await api.post("/production/confirm-strategy", payload);
       onSuccess();
     } catch (error) {
       alert("Error: " + (error.response?.data?.msg || error.message));
@@ -177,15 +187,22 @@ export default function StrategyModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden border border-slate-100 flex flex-col max-h-[90vh]">
         <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
           <div>
-            <h3 className="text-xl font-bold text-slate-800">
+            <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+              {isManual && (
+                <span className="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded uppercase">
+                  Direct
+                </span>
+              )}
               Production Split Strategy
             </h3>
             <p className="text-xs text-slate-500 mt-1">
-              Plan for order fulfillment and inventory health.
+              {isManual
+                ? `Planning stock for ${plan.product.name}`
+                : "Plan for order fulfillment and inventory health."}
             </p>
           </div>
           <button
@@ -196,11 +213,11 @@ export default function StrategyModal({
           </button>
         </div>
 
-        {/* 🟢 UPDATED STATS HEADER WITH REFILL LOGIC */}
+        {/* 🟢 STATS HEADER */}
         <div className="grid grid-cols-4 gap-4 p-6 bg-blue-50 border-b border-blue-100">
           <div>
             <p className="text-xs font-bold text-slate-400 uppercase tracking-tight">
-              Order Pending
+              {isManual ? "Requested" : "Order Pending"}
             </p>
             <p className="text-xl font-black text-slate-800">
               {remainingForOrder}
@@ -226,7 +243,7 @@ export default function StrategyModal({
             </p>
             <p
               className={`text-xl font-black ${
-                totalAssigned > maxSuggestedToPlan
+                totalAssigned > maxSuggestedToPlan && !isManual
                   ? "text-red-600"
                   : "text-emerald-600"
               }`}
@@ -236,8 +253,8 @@ export default function StrategyModal({
           </div>
         </div>
 
-        {/* 🟢 OVER-PLANNING WARNING */}
-        {totalAssigned > remainingForOrder && (
+        {/* 🟢 WARNINGS */}
+        {!isManual && totalAssigned > remainingForOrder && (
           <div className="px-6 py-2 bg-amber-50 border-b border-amber-100 flex items-center gap-2 text-amber-700 text-xs font-bold">
             <FiAlertCircle />
             <span>
@@ -349,9 +366,7 @@ export default function StrategyModal({
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {["cutting", "stitching", "packing"].map((stage) => {
-                            // 🟢 Check if this specific row should be locked
                             const isStitching = stage === "stitching";
-
                             return (
                               <tr
                                 key={stage}
@@ -365,7 +380,6 @@ export default function StrategyModal({
                                     </span>
                                   )}
                                 </td>
-
                                 <td className="p-2">
                                   <select
                                     className={`w-full p-1 border rounded text-xs transition-all ${
@@ -382,13 +396,12 @@ export default function StrategyModal({
                                         e.target.value
                                       )
                                     }
-                                    disabled={isStitching} // 🔒 LOCK UI FOR STITCHING
+                                    disabled={isStitching}
                                   >
                                     <option value="In-House">In-House</option>
                                     <option value="Job Work">Job Work</option>
                                   </select>
                                 </td>
-
                                 <td className="p-2">
                                   {split.routing[stage].type === "Job Work" ||
                                   split.routing[stage].type === "Job-Work" ? (
@@ -407,7 +420,7 @@ export default function StrategyModal({
                                           e.target.value
                                         )
                                       }
-                                      disabled={isStitching} // 🔒 LOCK UI FOR STITCHING
+                                      disabled={isStitching}
                                     >
                                       <option value="">Select JW</option>
                                       {jobWorkers.map((jw) => (
@@ -434,7 +447,7 @@ export default function StrategyModal({
             ))}
             <button
               onClick={addSplit}
-              disabled={totalAssigned >= maxSuggestedToPlan}
+              disabled={totalAssigned >= maxSuggestedToPlan && !isManual}
               className="w-full py-3 border-2 border-dashed border-slate-300 text-slate-400 font-bold rounded-xl hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <FiPlus /> Add Another Split

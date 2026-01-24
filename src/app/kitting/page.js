@@ -59,7 +59,14 @@ export default function KittingPage() {
           setAllMaterials(liveMats);
       }
       
-      if (vendorsRes.status === 'fulfilled') setVendors(vendorsRes.value.data);
+      // 🟢 UPDATED: Filter vendors to show ONLY "Job Worker" category
+      if (vendorsRes.status === 'fulfilled') {
+          const filteredJobWorkers = vendorsRes.value.data.filter(v => 
+            v.category === "Job Worker" || v.category === "Jobwork"
+          );
+          setVendors(filteredJobWorkers);
+      }
+
       if (historyRes.status === 'fulfilled') setHistoryJobs(historyRes.value.data);
 
       if (refreshJobId) {
@@ -187,7 +194,6 @@ export default function KittingPage() {
             setPdfPreviewData(pdfData);
             setShowPdfModal(true);
             
-            // 🎯 FIXED: Refresh main list and exit the BOM sheet immediately
             await fetchData(); 
             setSelectedJob(null); 
             
@@ -208,11 +214,13 @@ export default function KittingPage() {
             <div className="flex flex-col items-end gap-2">
                  <div className="flex bg-slate-100 p-1 rounded-lg">
                     <button onClick={() => setIssuedToType('In-House')} className={`px-3 py-1 text-xs font-bold rounded-md ${issuedToType==='In-House' ? 'bg-white shadow text-blue-600' : 'text-slate-400'}`}>In-House</button>
-                    <button onClick={() => setIssuedToType('Vendor')} className={`px-3 py-1 text-xs font-bold rounded-md ${issuedToType==='Vendor' ? 'bg-white shadow text-blue-600' : 'text-slate-400'}`}>Vendor</button>
+                    <button onClick={() => setIssuedToType('Vendor')} className={`px-3 py-1 text-xs font-bold rounded-md ${issuedToType==='Vendor' ? 'bg-white shadow text-blue-600' : 'text-slate-400'}`}>Job Worker</button>
                  </div>
                  {issuedToType === 'Vendor' ? (
                      <select className="bg-white border border-slate-300 rounded-lg p-2 text-sm font-bold w-64" value={issuedToId} onChange={(e) => setIssuedToId(e.target.value)}>
-                        <option value="">Select Vendor...</option>{vendors.map(v => <option key={v._id} value={v.name}>{v.name}</option>)}
+                        <option value="">Select Job Worker...</option>
+                        {/* 🟢 Restricted to job workers only */}
+                        {vendors.map(v => <option key={v._id} value={v.name}>{v.name}</option>)}
                      </select>
                  ) : (
                      <input type="text" placeholder="Enter Staff Name..." className="bg-white border border-slate-300 rounded-lg p-2 text-sm font-bold w-64" value={manualReceiver} onChange={(e) => setManualReceiver(e.target.value)} />
@@ -318,7 +326,6 @@ export default function KittingPage() {
                 </div>
             ) : (
                 <div className="overflow-x-auto">
-                    {/* Issued Jobs Log Table... */}
                     <div className="p-4 border-b border-slate-200 flex justify-between items-center bg-blue-50/30">
                         <h3 className="font-bold text-blue-800 flex items-center gap-2"><FiList/> Issued Jobs Log</h3>
                         <div className="relative"><FiSearch className="absolute left-3 top-2.5 text-slate-400" /><input type="text" placeholder="Search Job ID..." className="pl-9 pr-4 py-2 border rounded-lg text-sm w-64" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} /></div>
@@ -355,7 +362,7 @@ export default function KittingPage() {
             )}
         </div>
 
-        {/* MODALS SECTION (PDF, Material Search, History) */}
+        {/* MODALS SECTION */}
         {showPdfModal && pdfPreviewData && (
             <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
                 <div className="bg-white w-full max-w-xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">

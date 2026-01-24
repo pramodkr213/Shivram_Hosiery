@@ -8,7 +8,8 @@ import {
   FiRotateCcw, FiShield,
   FiPlusCircle,
   FiBriefcase,
-  FiExternalLink 
+  FiExternalLink,
+  FiUser // 🎯 Used for the Vendor Master link
 } from "react-icons/fi";
 import { PiDress } from "react-icons/pi";
 
@@ -79,6 +80,8 @@ export const SYSTEM_MODULES = [
     key: "vendor_portal", 
     items: [
       { name: "My Job Cards", href: "/vendor/jobs", icon: FiClipboard },
+      // 🟢 UPDATED: Changed href from /vendor to /vendors
+      { name: "Vendor Master", href: "/vendors", icon: FiUser },
     ]
   },
   {
