@@ -552,21 +552,19 @@ export default function ClientsPage() {
         <div className="flex border-b border-slate-200 -mt-2">
           <button
             onClick={() => setActiveTab("leads")}
-            className={`px-8 py-3 text-sm font-bold transition-all flex items-center gap-2 ${
-              activeTab === "leads"
-                ? "border-b-2 border-blue-600 text-blue-600 bg-blue-50/50"
-                : "text-slate-400 hover:text-slate-600"
-            }`}
+            className={`px-8 py-3 text-sm font-bold transition-all flex items-center gap-2 ${activeTab === "leads"
+              ? "border-b-2 border-blue-600 text-blue-600 bg-blue-50/50"
+              : "text-slate-400 hover:text-slate-600"
+              }`}
           >
             <FiActivity /> Leads & Enquiries
           </button>
           <button
             onClick={() => setActiveTab("customers")}
-            className={`px-8 py-3 text-sm font-bold transition-all flex items-center gap-2 ${
-              activeTab === "customers"
-                ? "border-b-2 border-purple-600 text-purple-600 bg-purple-50/50"
-                : "text-slate-400 hover:text-slate-600"
-            }`}
+            className={`px-8 py-3 text-sm font-bold transition-all flex items-center gap-2 ${activeTab === "customers"
+              ? "border-b-2 border-purple-600 text-purple-600 bg-purple-50/50"
+              : "text-slate-400 hover:text-slate-600"
+              }`}
           >
             <FiBriefcase /> Customer Master
           </button>
@@ -578,7 +576,7 @@ export default function ClientsPage() {
             <h1 className="text-2xl font-extrabold text-slate-900">
               {activeTab === "leads" ? "Lead Management" : "Customer Database"}
             </h1>
-            <p className="text-slate-500 text-sm">
+            <p className="text-slate-800 text-md">
               {activeTab === "leads"
                 ? "Track potential deals and interested clients."
                 : "Manage verified customers and active accounts."}
@@ -590,11 +588,10 @@ export default function ClientsPage() {
                 resetForm();
                 setView("add");
               }}
-              className={`px-5 py-2.5 text-white font-bold rounded-xl flex items-center gap-2 shadow-lg transition-all transform active:scale-95 ${
-                activeTab === "leads"
-                  ? "bg-blue-600 hover:bg-blue-700"
-                  : "bg-purple-600 hover:bg-purple-700"
-              }`}
+              className={`px-5 py-2.5 text-white font-bold rounded-xl flex items-center gap-2 shadow-lg transition-all transform active:scale-95 ${activeTab === "leads"
+                ? "bg-blue-600 hover:bg-blue-700"
+                : "bg-purple-600 hover:bg-purple-700"
+                }`}
             >
               <FiPlus />{" "}
               {activeTab === "leads" ? "Add New Lead" : "Add New Customer"}
@@ -615,8 +612,8 @@ export default function ClientsPage() {
               />
             </div>
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <table className="w-full text-left text-sm border-collapse">
-                <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-xs border-b border-slate-200">
+              <table className="w-full text-left text-md border-collapse">
+                <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-lg border-b border-slate-200">
                   <tr>
                     <th className="p-4">Customer Name</th>
                     <th className="p-4">Contact</th>
@@ -629,141 +626,139 @@ export default function ClientsPage() {
                 <tbody className="divide-y divide-slate-100">
                   {loading
                     ? /* 1. Show Skeletons during initial load */
-                      [...Array(8)].map((_, i) => <ClientSkeleton key={i} />)
+                    [...Array(8)].map((_, i) => <ClientSkeleton key={i} />)
                     : /* 2. Filter and Map the client list */
-                      clients
-                        .filter((client) => {
-                          const isConverted =
-                            client.status === "Customer" ||
-                            client.status === "Order Won";
-                          return activeTab === "customers"
-                            ? isConverted
-                            : !isConverted;
-                        })
-                        .map((client, index, filteredArray) => {
-                          const isLast = filteredArray.length === index + 1;
-                          return (
-                            <tr
-                              key={client._id}
-                              ref={isLast ? lastClientRef : null}
-                              className="hover:bg-slate-50 transition-colors"
-                            >
-                              {/* 1. Customer Name Cell */}
-                              <td className="p-4 font-bold text-slate-800">
-                                {client.name}
-                                <span
-                                  className={`ml-2 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold border ${
-                                    client.leadType === "Diamond"
-                                      ? "bg-cyan-50 text-cyan-600 border-cyan-100"
-                                      : client.leadType === "Gold"
-                                      ? "bg-amber-50 text-amber-600 border-amber-100"
-                                      : "bg-slate-50 text-slate-500 border-slate-200"
+                    clients
+                      .filter((client) => {
+                        const isConverted =
+                          client.status === "Customer" ||
+                          client.status === "Order Won";
+                        return activeTab === "customers"
+                          ? isConverted
+                          : !isConverted;
+                      })
+                      .map((client, index, filteredArray) => {
+                        const isLast = filteredArray.length === index + 1;
+                        return (
+                          <tr
+                            key={client._id}
+                            ref={isLast ? lastClientRef : null}
+                            className="hover:bg-slate-50 transition-colors"
+                          >
+                            {/* 1. Customer Name Cell */}
+                            <td className="p-4 font-bold text-slate-800">
+                              {client.name}
+                              <span
+                                className={`ml-2 px-1.5 py-0.5 rounded text-lg uppercase font-bold border ${client.leadType === "Diamond"
+                                  ? "bg-cyan-50 text-cyan-600 border-cyan-100"
+                                  : client.leadType === "Gold"
+                                    ? "bg-amber-50 text-amber-600 border-amber-100"
+                                    : "bg-slate-50 text-slate-800 border-slate-200"
                                   }`}
-                                >
-                                  {client.leadType === "Diamond"
-                                    ? "💎 Diamond"
-                                    : client.leadType === "Gold"
+                              >
+                                {client.leadType === "Diamond"
+                                  ? "💎 Diamond"
+                                  : client.leadType === "Gold"
                                     ? "✨ Gold"
                                     : "🥈 Silver"}
-                                </span>
-                                {currentUser?.role === "Admin" && (
-                                  <button
-                                    onClick={() => startEdit(client)}
-                                    className="ml-2 text-slate-300 hover:text-blue-600"
-                                    title="Edit Master"
-                                  >
-                                    <FiEdit3 size={16} />
-                                  </button>
-                                )}
-                              </td>
+                              </span>
+                              {currentUser?.role === "Admin" && (
+                                <button
+                                  onClick={() => startEdit(client)}
+                                  className="ml-2 text-slate-300 hover:text-blue-600"
+                                  title="Edit Master"
+                                >
+                                  <FiEdit3 size={16} />
+                                </button>
+                              )}
+                            </td>
 
-                              {/* 2. Contact Details Cell */}
-                              <td className="p-4">
-                                <div className="text-slate-900 font-medium">
-                                  {client.contactPerson}
-                                </div>
-                                <div className="text-xs text-slate-500">
-                                  {client.contactNumber}
-                                </div>
-                              </td>
+                            {/* 2. Contact Details Cell */}
+                            <td className="p-4">
+                              <div className="text-slate-900 font-medium">
+                                {client.contactPerson}
+                              </div>
+                              <div className="text-lg text-slate-500">
+                                {client.contactNumber}
+                              </div>
+                            </td>
 
-                              {/* 3. Interested Products Column */}
-                              <td className="p-4">
-                                <div className="flex flex-wrap gap-1 max-w-[240px]">
-                                  {client.interestedProducts?.length > 0 ? (
-                                    client.interestedProducts.map((p, i) => (
-                                      <div
-                                        key={i}
-                                        className="flex items-center gap-1 px-2 py-0.5 bg-blue-50 border border-blue-100 rounded text-[10px] font-bold text-blue-700 shadow-sm"
-                                      >
-                                        <FiBox
-                                          size={10}
-                                          className="text-blue-400"
-                                        />
-                                        {p.productName}
-                                        <span className="ml-1 text-slate-400">
-                                          ({p.expectedQty || 0})
-                                        </span>
-                                      </div>
-                                    ))
-                                  ) : (
-                                    <span className="text-slate-300 text-[10px] italic">
-                                      No Requirements
-                                    </span>
-                                  )}
-                                </div>
-                              </td>
-
-                              {/* 4. Status Cell */}
-                              <td className="p-4">
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className={`px-2 py-1 text-xs font-bold rounded border ${
-                                      client.status === "Customer"
-                                        ? "bg-purple-100 text-purple-700 border-purple-200"
-                                        : client.status === "Order Won"
-                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                        : "bg-blue-50 text-blue-700 border-blue-200"
-                                    }`}
-                                  >
-                                    {client.status || "Active"}
+                            {/* 3. Interested Products Column */}
+                            <td className="p-4">
+                              <div className="flex flex-wrap gap-1 max-w-[240px]">
+                                {client.interestedProducts?.length > 0 ? (
+                                  client.interestedProducts.map((p, i) => (
+                                    <div
+                                      key={i}
+                                      className="flex items-center gap-1 px-2 py-0.5 bg-blue-50 border border-blue-100 rounded text-[10px] font-bold text-blue-700 shadow-sm"
+                                    >
+                                      <FiBox
+                                        size={10}
+                                        className="text-blue-400"
+                                      />
+                                      {p.productName}
+                                      <span className="ml-1 text-slate-800">
+                                        ({p.expectedQty || 0})
+                                      </span>
+                                    </div>
+                                  ))
+                                ) : (
+                                  <span className="text-slate-300 text-lg italic">
+                                    No Requirements
                                   </span>
-                                  <button
-                                    onClick={() => setHistoryClient(client)}
-                                    className="text-slate-400 hover:text-slate-800"
-                                  >
-                                    <FiClock size={16} />
-                                  </button>
-                                </div>
-                              </td>
+                                )}
+                              </div>
+                            </td>
 
-                              {/* 5. Sales Person Cell */}
-                              <td className="p-4 text-xs font-bold text-slate-600">
-                                <div className="flex items-center gap-1">
-                                  <FiUser /> {client.salesPerson}
-                                </div>
-                              </td>
+                            {/* 4. Status Cell */}
+                            <td className="p-4">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`px-2 py-1 text-md font-bold rounded border ${client.status === "Customer"
+                                    ? "bg-purple-100 text-purple-700 border-purple-200"
+                                    : client.status === "Order Won"
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                      : "bg-blue-50 text-blue-700 border-blue-200"
+                                    }`}
+                                >
+                                  {client.status || "Active"}
+                                </span>
+                                <button
+                                  onClick={() => setHistoryClient(client)}
+                                  className="text-slate-400 hover:text-slate-800"
+                                >
+                                  <FiClock size={12} />
+                                </button>
+                              </div>
+                            </td>
 
-                              {/* 6. Action Cell */}
-                              <td className="p-4 text-right">
-                                <div className="flex items-center justify-end gap-2">
-                                  <button
-                                    onClick={() => setSelectedClient(client)}
-                                    className="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-800 hover:text-white px-3 py-1.5 rounded-lg transition-all flex items-center gap-1"
-                                  >
-                                    <FiActivity /> Update
-                                  </button>
-                                  <Link
-                                    href={`/sales/quotes/new?clientId=${client._id}`}
-                                    className="text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1"
-                                  >
-                                    <FiPlus /> Quote
-                                  </Link>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
+                            {/* 5. Sales Person Cell */}
+                            <td className="p-4 text-md font-bold text-slate-800">
+                              <div className="flex items-center gap-1">
+                                <FiUser /> {client.salesPerson}
+                              </div>
+                            </td>
+
+                            {/* 6. Action Cell */}
+                            <td className="p-4 text-right">
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  onClick={() => setSelectedClient(client)}
+                                  className="text-md font-bold text-slate-700 bg-slate-100 hover:bg-slate-800 hover:text-white px-3 py-1.5 rounded-lg transition-all flex items-center gap-1"
+                                >
+                                  <FiActivity /> Update
+                                </button>
+                                <Link
+                                  href={`/sales/quotes/new?clientId=${client._id}`}
+                                  className="text-md font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1"
+                                >
+                                  <FiPlus /> Quote
+                                </Link>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                   {/* 🟢 Corrected: loadingMore moved inside tbody */}
                   {loadingMore && <ClientSkeleton />}
                 </tbody>
@@ -908,130 +903,130 @@ export default function ClientsPage() {
                 {/* 🟢 NEW: Commercials & Location Section (Only for Customers) */}
                 {/* --- COMMERCIALS, LOCATION & TRANSPORT SECTION --- */}
                 {/* 🟢 FULLY UPDATED: Combined Commercials & Transport Section */}
-    {activeTab === "customers" && (
-      <>
-        {/* Section 1: Commercials & Location */}
-        <div className="mt-6 pt-6 border-t border-slate-100">
-          <h4 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
-            <FiMapPin className="text-purple-500" /> Commercials & Location
-          </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="col-span-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Billing Address</label>
-              <textarea
-                name="billToAddress"
-                value={formData.billToAddress || ""}
-                onChange={handleChange}
-                rows="2"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                placeholder="Full Billing Address..."
-              />
-            </div>
-            <div className="col-span-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Shipping Address</label>
-              <textarea
-                name="address"
-                value={formData.address || ""}
-                onChange={handleChange}
-                rows="2"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                placeholder="Shipping Location..."
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Contact Person</label>
-              <input
-                type="text"
-                name="contactPerson"
-                value={formData.contactPerson || ""}
-                onChange={handleChange}
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Billing Phone</label>
-              <input
-                type="text"
-                name="billingContact"
-                value={formData.billingContact || ""}
-                onChange={(e) => setFormData({ ...formData, billingContact: e.target.value.replace(/\D/g, "") })}
-                maxLength={10}
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-              />
-            </div>
-            <div className="col-span-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Payment Terms</label>
-              <select
-                name="paymentTerms"
-                value={formData.paymentTerms}
-                onChange={handleChange}
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
-              >
-                <option>Advance</option>
-                <option>7 Days</option>
-                <option>15 Days</option>
-                <option>30 Days</option>
-                <option>45 Days</option>
-              </select>
-            </div>
-          </div>
-        </div>
+                {activeTab === "customers" && (
+                  <>
+                    {/* Section 1: Commercials & Location */}
+                    <div className="mt-6 pt-6 border-t border-slate-100">
+                      <h4 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <FiMapPin className="text-purple-500" /> Commercials & Location
+                      </h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="col-span-2">
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Billing Address</label>
+                          <textarea
+                            name="billToAddress"
+                            value={formData.billToAddress || ""}
+                            onChange={handleChange}
+                            rows="2"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                            placeholder="Full Billing Address..."
+                          />
+                        </div>
+                        <div className="col-span-2">
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Shipping Address</label>
+                          <textarea
+                            name="address"
+                            value={formData.address || ""}
+                            onChange={handleChange}
+                            rows="2"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                            placeholder="Shipping Location..."
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Contact Person</label>
+                          <input
+                            type="text"
+                            name="contactPerson"
+                            value={formData.contactPerson || ""}
+                            onChange={handleChange}
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Billing Phone</label>
+                          <input
+                            type="text"
+                            name="billingContact"
+                            value={formData.billingContact || ""}
+                            onChange={(e) => setFormData({ ...formData, billingContact: e.target.value.replace(/\D/g, "") })}
+                            maxLength={10}
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                          />
+                        </div>
+                        <div className="col-span-2">
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Payment Terms</label>
+                          <select
+                            name="paymentTerms"
+                            value={formData.paymentTerms}
+                            onChange={handleChange}
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
+                          >
+                            <option>Advance</option>
+                            <option>7 Days</option>
+                            <option>15 Days</option>
+                            <option>30 Days</option>
+                            <option>45 Days</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
 
-        {/* Section 2: Logistics & Transport Details */}
-        <div className="mt-6 pt-6 border-t border-slate-100">
-          <h4 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
-            <FiTruck className="text-blue-500" /> Logistics & Transport Details
-          </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport Name</label>
-              <input
-                type="text"
-                name="transportName"
-                value={formData.transportName || ""}
-                onChange={handleChange}
-                placeholder="e.g. VRL Logistics"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport GST</label>
-              <input
-                type="text"
-                name="transportGST"
-                value={formData.transportGST || ""}
-                onChange={(e) => setFormData({ ...formData, transportGST: e.target.value.toUpperCase() })}
-                placeholder="Transport GSTIN"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none uppercase"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport Phone</label>
-              <input
-                type="text"
-                name="transportPhone"
-                value={formData.transportPhone || ""}
-                onChange={(e) => setFormData({ ...formData, transportPhone: e.target.value.replace(/\D/g, "") })}
-                maxLength={10}
-                placeholder="10-digit phone"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-              />
-            </div>
-            <div className="col-span-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport Address</label>
-              <textarea
-                name="transportAddress"
-                value={formData.transportAddress || ""}
-                onChange={handleChange}
-                rows="2"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                placeholder="Transport office or godown address..."
-              />
-            </div>
-          </div>
-        </div>
-      </>
-    )}
+                    {/* Section 2: Logistics & Transport Details */}
+                    <div className="mt-6 pt-6 border-t border-slate-100">
+                      <h4 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <FiTruck className="text-blue-500" /> Logistics & Transport Details
+                      </h4>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport Name</label>
+                          <input
+                            type="text"
+                            name="transportName"
+                            value={formData.transportName || ""}
+                            onChange={handleChange}
+                            placeholder="e.g. VRL Logistics"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport GST</label>
+                          <input
+                            type="text"
+                            name="transportGST"
+                            value={formData.transportGST || ""}
+                            onChange={(e) => setFormData({ ...formData, transportGST: e.target.value.toUpperCase() })}
+                            placeholder="Transport GSTIN"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none uppercase"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport Phone</label>
+                          <input
+                            type="text"
+                            name="transportPhone"
+                            value={formData.transportPhone || ""}
+                            onChange={(e) => setFormData({ ...formData, transportPhone: e.target.value.replace(/\D/g, "") })}
+                            maxLength={10}
+                            placeholder="10-digit phone"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                          />
+                        </div>
+                        <div className="col-span-2">
+                          <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Transport Address</label>
+                          <textarea
+                            name="transportAddress"
+                            value={formData.transportAddress || ""}
+                            onChange={handleChange}
+                            rows="2"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
+                            placeholder="Transport office or godown address..."
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* 🟢 NEW: Conditional Interested Products Card (Only for Leads) */}
@@ -1279,7 +1274,7 @@ export default function ClientsPage() {
             setPage(1);
             fetchClients(1, true);
           }}
-          onSuccess={() => {}}
+          onSuccess={() => { }}
         />
         <HistoryModal
           isOpen={!!historyClient}

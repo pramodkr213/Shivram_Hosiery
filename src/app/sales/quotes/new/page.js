@@ -224,10 +224,10 @@ function NewQuoteContent() {
           <FiArrowLeft size={24} />
         </button>
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900">
+          <h1 className="text-3xl font-bold text-slate-900">
             New Quotation
           </h1>
-          <p className="text-slate-500 text-sm">
+          <p className="text-slate-900 font-bold text-medium">
             Create a price estimate for a client.
           </p>
         </div>
@@ -236,22 +236,22 @@ function NewQuoteContent() {
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* SECTION 1: CLIENT DETAILS */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-          <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-            <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+          <h3 className="font-semibold text-slate-800 mb-4 flex items-center gap-2 text-xl font-bold">
+            <div className="p-2 bg-blue-50 text-blue-600 rounded-lg text-xl">
               <FiUser />
             </div>
             Client Information
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="col-span-2">
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              <label className="block text-lg  text-slate-700 mb-1">
                 Customer Name
               </label>
               {/* 🟢 HYBRID INPUT: Select OR Type */}
               <input
                 list="client-list"
                 type="text"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-blue-500/20 outline-none placeholder:font-normal"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-lg focus:ring-2 focus:ring-blue-500/20 outline-none placeholder:font-normal"
                 onChange={handleClientNameChange}
                 value={formData.clientName}
                 placeholder="Search existing or type new client name..."
@@ -265,14 +265,14 @@ function NewQuoteContent() {
                 ))}
               </datalist>
               {!formData.clientId && formData.clientName && (
-                <p className="text-xs text-green-600 mt-1 font-bold">
+                <p className="text-lg text-green-600 mt-1 font-bold">
                   ✨ New Client: Will be saved to Master automatically.
                 </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              <label className="block text-lg  text-slate-700 mb-1">
                 Billing Address
               </label>
               <textarea
@@ -288,7 +288,7 @@ function NewQuoteContent() {
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                <label className="block text-lg  text-slate-700 mb-1">
                   GST Number
                 </label>
                 <input
@@ -302,7 +302,7 @@ function NewQuoteContent() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+                <label className="block text-lg  text-slate-700 mb-1">
                   Subject / Title
                 </label>
                 <input
@@ -311,7 +311,7 @@ function NewQuoteContent() {
                   onChange={(e) =>
                     setFormData({ ...formData, subject: e.target.value })
                   }
-                  className="w-full p-3 bg-white border border-slate-200 rounded-xl font-medium focus:ring-2 focus:ring-blue-500/20 outline-none"
+                  className="w-full p-3 bg-white border border-slate-200 rounded-xl text-lg font-bold focus:ring-2 focus:ring-blue-500/20 outline-none"
                   placeholder="e.g. Quote for 500kg Wire Fencing"
                   required
                 />
@@ -323,7 +323,7 @@ function NewQuoteContent() {
         {/* SECTION 2: ITEMS TABLE */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-slate-800 flex items-center gap-2">
+            <h3 className="font-bold text-slate-800 flex items-center gap-2 text-xl">
               <div className="p-2 bg-purple-50 text-purple-600 rounded-lg">
                 <FiBox />
               </div>
@@ -332,7 +332,7 @@ function NewQuoteContent() {
             <button
               type="button"
               onClick={addItem}
-              className="text-sm font-bold text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-colors"
+              className="text-xl font-semibold text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-colors"
             >
               + Add Item
             </button>
@@ -346,7 +346,7 @@ function NewQuoteContent() {
               >
                 <div className="flex flex-col md:flex-row gap-4">
                   <div className="w-full md:w-1/3">
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                    <label className="block text-lg font-medium text-slate-700 mb-1">
                       Product
                     </label>
                     <input
@@ -355,7 +355,7 @@ function NewQuoteContent() {
                       onChange={(e) =>
                         handleItemChange(index, "name", e.target.value)
                       }
-                      className="w-full p-2.5 bg-white border border-slate-200 rounded-lg font-bold text-sm focus:ring-2 focus:ring-blue-500/20"
+                      className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-lg focus:ring-2 focus:ring-blue-500/20"
                       placeholder="Search product..."
                       required
                     />
@@ -366,53 +366,57 @@ function NewQuoteContent() {
                     </datalist>
                   </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 w-full">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full">
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                      <label className="block text-base font-semibold text-slate-700 mb-1">
                         Category
                       </label>
                       <input
-                        className="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-lg text-xs font-medium text-slate-600"
+                        className="w-full p-3 bg-slate-100 border border-slate-200 rounded-lg text-lg font-medium text-slate-700"
                         value={item.category}
                         readOnly
                       />
                     </div>
+
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                      <label className="block text-base font-semibold text-slate-700 mb-1">
                         Sub-Cat
                       </label>
                       <input
-                        className="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-lg text-xs font-medium text-slate-600"
+                        className="w-full p-3 bg-slate-100 border border-slate-200 rounded-lg text-lg font-medium text-slate-700"
                         value={item.subCategory}
                         readOnly
                       />
                     </div>
+
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                      <label className="block text-base font-semibold text-slate-700 mb-1">
                         Fabric
                       </label>
                       <input
-                        className="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-lg text-xs font-medium text-slate-600"
+                        className="w-full p-3 bg-slate-100 border border-slate-200 rounded-lg text-lg font-medium text-slate-700"
                         value={item.fabricType}
                         readOnly
                       />
                     </div>
+
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                      <label className="block text-base font-semibold text-slate-700 mb-1">
                         Color
                       </label>
                       <input
-                        className="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-lg text-xs font-medium text-slate-600"
+                        className="w-full p-3 bg-slate-100 border border-slate-200 rounded-lg text-lg font-medium text-slate-700"
                         value={item.color}
                         readOnly
                       />
                     </div>
                   </div>
+
                 </div>
 
                 <div className="flex flex-col md:flex-row gap-4 items-end">
                   <div className="flex-grow">
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+                    <label className="block text-lg font-semi text-slate-700 mb-1">
                       Description
                     </label>
                     <input
@@ -421,12 +425,13 @@ function NewQuoteContent() {
                       onChange={(e) =>
                         handleItemChange(index, "description", e.target.value)
                       }
-                      className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-sm"
+                      className="w-full p-3 bg-white border border-slate-200 rounded-lg text-lg font-medium"
                       placeholder="Add custom notes..."
                     />
                   </div>
-                  <div className="w-24">
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+
+                  <div className="w-28">
+                    <label className="block text-base font-semibold text-slate-700 mb-1">
                       Qty
                     </label>
                     <input
@@ -436,12 +441,13 @@ function NewQuoteContent() {
                       onChange={(e) =>
                         handleItemChange(index, "qty", e.target.value)
                       }
-                      className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-sm text-center font-bold"
+                      className="w-full p-3 bg-white border border-slate-200 rounded-lg text-lg text-center font-semibold"
                       required
                     />
                   </div>
-                  <div className="w-32">
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+
+                  <div className="w-36">
+                    <label className="block text-base font-semibold text-slate-700 mb-1">
                       Rate (₹)
                     </label>
                     <input
@@ -452,43 +458,47 @@ function NewQuoteContent() {
                       onChange={(e) =>
                         handleItemChange(index, "rate", e.target.value)
                       }
-                      className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-sm text-right font-mono"
+                      className="w-full p-3 bg-white border border-slate-200 rounded-lg text-lg text-right font-mono font-semibold"
                       required
                     />
                   </div>
-                  <div className="w-32 text-right pb-2">
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">
+
+                  <div className="w-36 text-right pb-2">
+                    <label className="block text-base font-semibold text-slate-700 mb-1">
                       Total
                     </label>
-                    <div className="text-sm font-black text-slate-700 font-mono">
+                    <div className="text-xl font-bold text-slate-900 font-mono">
                       ₹{(item.qty * item.rate).toFixed(2)}
                     </div>
                   </div>
+
                   <button
                     type="button"
                     onClick={() => removeItem(index)}
-                    className="p-3 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors mb-[1px]"
+                    className="p-3 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors mb-[2px]"
                   >
-                    <FiTrash2 />
+                    <FiTrash2 size={20} />
                   </button>
                 </div>
+
               </div>
             ))}
           </div>
 
           <div className="mt-6 flex justify-end">
             <div className="w-64 space-y-2 border-t border-slate-200 pt-4">
-              <div className="flex justify-between text-sm text-slate-500">
+              <div className="flex justify-between text-lg text-slate-500">
                 <span>Subtotal</span>
                 <span>₹{totals.subTotal.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-xl font-black text-slate-900 pt-2 border-t border-slate-100">
+              <div className="flex justify-between text-xl font-bold text-slate-900 pt-2 border-t border-slate-100">
                 <span>Total</span>
                 <span>₹{totals.grandTotal.toFixed(2)}</span>
               </div>
             </div>
           </div>
         </div>
+
 
         {/* SECTION 3: TERMS */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
@@ -500,7 +510,7 @@ function NewQuoteContent() {
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              <label className="block text-lg font-bold text-slate-500 uppercase mb-1">
                 Payment Terms
               </label>
               <input
@@ -512,11 +522,11 @@ function NewQuoteContent() {
                     terms: { ...formData.terms, payment: e.target.value },
                   })
                 }
-                className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-medium"
+                className="w-full p-3 bg-white border border-slate-200 rounded-xl text-lg font-medium"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              <label className="block text-lg font-bold text-slate-500 uppercase mb-1">
                 Delivery Schedule
               </label>
               <input
@@ -528,11 +538,11 @@ function NewQuoteContent() {
                     terms: { ...formData.terms, delivery: e.target.value },
                   })
                 }
-                className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-medium"
+                className="w-full p-3 bg-white border border-slate-200 rounded-xl text-lg font-medium"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
+              <label className="block text-lg font-bold text-slate-500 uppercase mb-1">
                 Price Validity
               </label>
               <input
@@ -544,7 +554,7 @@ function NewQuoteContent() {
                     terms: { ...formData.terms, validity: e.target.value },
                   })
                 }
-                className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-medium"
+                className="w-full p-3 bg-white border border-slate-200 rounded-xl text-lg font-medium"
               />
             </div>
           </div>
@@ -554,7 +564,7 @@ function NewQuoteContent() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl shadow-xl hover:bg-black transition-all active:scale-[0.99] flex justify-center items-center gap-2"
+            className="w-full py-4 bg-slate-900 text-white font-semibold rounded-2xl shadow-xl hover:bg-black transition-all active:scale-[0.99] flex justify-center items-center gap-2"
           >
             {loading ? (
               "Processing..."
@@ -565,8 +575,8 @@ function NewQuoteContent() {
             )}
           </button>
         </div>
-      </form>
-    </div>
+      </form >
+    </div >
   );
 }
 

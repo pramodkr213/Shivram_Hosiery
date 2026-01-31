@@ -1,8 +1,8 @@
 'use client';
 import {
-  FiGrid, FiShoppingCart, FiScissors, FiBox, FiTruck, FiSettings, FiPlay, FiLayers, 
+  FiGrid, FiShoppingCart, FiScissors, FiBox, FiTruck, FiSettings, FiPlay, FiLayers,
   FiPieChart, FiUserCheck, FiFileText, FiCreditCard, FiPlusSquare, FiActivity, FiTool,
-  FiPackage, FiZap, 
+  FiPackage, FiZap,
   FiHome, FiClipboard, FiTrendingUp,
   FiBarChart2, FiAlertTriangle, FiTarget,
   FiRotateCcw, FiShield,
@@ -14,37 +14,37 @@ import {
 import { PiDress } from "react-icons/pi";
 
 export const SYSTEM_MODULES = [
-  { 
-    name: "Dashboard", 
-    href: "/", 
+  {
+    name: "Dashboard",
+    href: "/",
     icon: FiGrid,
     key: "dashboard"
   },
-  { 
-    name: "Work Pilot", 
-    href: "https://shf.lrbcloud.ai", 
+  {
+    name: "Work Pilot",
+    href: "https://shf.lrbcloud.ai",
     icon: FiExternalLink,
     key: "shf_portal",
-    target: "_blank" 
+    target: "_blank"
   },
   {
     groupName: "Sales Hub",
     icon: FiActivity,
-    key: "sales", 
+    key: "sales",
     items: [
       { name: "Leads & Enquiries", href: "/sales/leads", icon: FiActivity },
       { name: "Customer Master", href: "/sales/customers", icon: FiBriefcase },
       { name: "Quotations", href: "/sales/quotes", icon: FiFileText },
       { name: "Sales Orders", href: "/sales/orders", icon: FiShoppingCart },
-      { name: "Dispatch", href: "/dispatch", icon: FiTruck }, 
-      { name: "Return Request", href: "/returns", icon: FiRotateCcw }, 
+      { name: "Dispatch", href: "/dispatch", icon: FiTruck },
+      { name: "Return Request", href: "/returns", icon: FiRotateCcw },
       { name: "Log Expense", href: "/sales/expenses/new", icon: FiPlusSquare },
     ]
   },
   {
     groupName: "Product & Material",
     icon: FiLayers,
-    key: "product", 
+    key: "product",
     items: [
       { name: "Product Master", href: "/products", icon: FiLayers },
       { name: "Sampling & R&D", href: "/sampling", icon: PiDress },
@@ -56,7 +56,7 @@ export const SYSTEM_MODULES = [
   {
     groupName: "Procurement",
     icon: FiBox,
-    key: "procurement", 
+    key: "procurement",
     items: [
       { name: "Purchase Orders", href: "/procurement", icon: FiBox },
       { name: "Receive Stock", href: "/receive", icon: FiTruck },
@@ -66,10 +66,10 @@ export const SYSTEM_MODULES = [
   {
     groupName: "Manufacturing",
     icon: FiTool,
-    key: "manufacturing", 
+    key: "manufacturing",
     items: [
       { name: "Production Plan", href: "/production", icon: FiScissors },
-      { name: "Full Kitting", href: "/kitting", icon: FiPackage }, 
+      { name: "Full Kitting", href: "/kitting", icon: FiPackage },
       { name: "Production Floor", href: "/shop-floor", icon: FiPlay },
       { name: "Quality Control", href: "/qc", icon: FiSettings },
     ]
@@ -77,7 +77,7 @@ export const SYSTEM_MODULES = [
   {
     groupName: "Vendor Portal",
     icon: FiHome,
-    key: "vendor_portal", 
+    key: "vendor_portal",
     items: [
       { name: "My Job Cards", href: "/vendor/jobs", icon: FiClipboard },
       // 🟢 UPDATED: Changed href from /vendor to /vendors
@@ -87,7 +87,7 @@ export const SYSTEM_MODULES = [
   {
     groupName: "Finance",
     icon: FiCreditCard,
-    key: "finance", 
+    key: "finance",
     items: [
       { name: "Invoicing", href: "/finance", icon: FiFileText },
       { name: "Expenses", href: "/sales/expenses", icon: FiCreditCard },
@@ -96,12 +96,12 @@ export const SYSTEM_MODULES = [
   {
     groupName: "Analytics",
     icon: FiPieChart,
-    key: "analytics", 
+    key: "analytics",
     items: [
       { name: "Intelligence Hub", href: "/factory-intelligence", icon: FiTarget },
-      { name: "QC Hold/Returns", href: "/returns/admin", icon: FiShield }, 
-      { name: "Reports Center", href: "/reports", icon: FiPieChart },
-      { name: "Vendor Efficiency", href: "/reports/efficiency", icon: FiTrendingUp }, 
+      { name: "QC Hold/Returns", href: "/returns/admin", icon: FiShield },
+      { name: "Reports Center", href: "/reports", icon: FiPieChart, exact: true },
+      { name: "Vendor Efficiency", href: "/reports/efficiency", icon: FiTrendingUp },
     ]
   }
 ];

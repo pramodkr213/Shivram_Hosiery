@@ -45,7 +45,7 @@ export default function AddMaterialModal({ onClose, onSuccess, initialData }) {
         // Access nested stock properties safely
         reorderLevel: initialData.stock?.reorderLevel || 100,
         costPerUnit: initialData.costPerUnit || 0,
-        openingStock: initialData.stock?.current || 0, 
+        openingStock: initialData.stock?.current || 0,
         batchNumber: "", // Batch number is usually not editable in master update
         avgConsumption: initialData.avgConsumption || 0,
         leadTime: initialData.leadTime || 0,
@@ -125,11 +125,11 @@ export default function AddMaterialModal({ onClose, onSuccess, initialData }) {
       <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-100 relative">
         <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
           <div>
-            <h3 className="font-bold text-slate-800 flex items-center gap-2">
-              {initialData ? <FiEdit3 className="text-blue-500" /> : <FiPlus className="text-emerald-500" />}
+            <h3 className="font-medium font-semibold text-slate-800 flex items-center gap-2">
+              {initialData ? <FiEdit3 className="text-blue-500" /> : <FiPlus className="text-emerald-800" />}
               {initialData ? "Edit Raw Material" : "Add Raw Material"}
             </h3>
-            {initialData && <p className="text-xs text-slate-400 font-mono mt-1">{initialData.materialId}</p>}
+            {initialData && <p className="text-md font-semibold text-slate-800 font-mono mt-1">{initialData.materialId}</p>}
           </div>
           <button
             onClick={onClose}
@@ -143,11 +143,11 @@ export default function AddMaterialModal({ onClose, onSuccess, initialData }) {
           {/* Row 1: ID & Name */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="col-span-1">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+              <label className="text-md font-medium text-slate-800">
                 Material ID
               </label>
               <input
-                className={`w-full border-slate-200 rounded-lg p-3 text-sm font-bold outline-none mt-1 ${initialData ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50 focus:ring-2 focus:ring-blue-500'}`}
+                className={`w-full border-slate-200 rounded-lg p-3 text-md outline-none mt-1 ${initialData ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50 focus:ring-2 focus:ring-blue-500'}`}
                 placeholder="RM-001"
                 value={formData.materialId}
                 onChange={(e) => setFormData({ ...formData, materialId: e.target.value })}
@@ -156,11 +156,11 @@ export default function AddMaterialModal({ onClose, onSuccess, initialData }) {
               />
             </div>
             <div className="col-span-2">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+              <label className="text-md font-medium text-slate-800">
                 Material Name
               </label>
               <input
-                className="w-full border-slate-200 rounded-lg p-3 text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none mt-1"
+                className="w-full border-slate-200 rounded-lg p-3 text-md focus:ring-2 focus:ring-blue-500 outline-none mt-1"
                 placeholder="e.g. Red Cotton Fabric"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -173,19 +173,19 @@ export default function AddMaterialModal({ onClose, onSuccess, initialData }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <div className="flex justify-between items-center mt-1">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+                <label className="text-md font-medium text-slate-800">
                   Material Type
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowQuickAdd("materialType")}
-                  className="text-[10px] text-blue-600 font-bold hover:underline flex items-center gap-1"
+                  className="text-md text-blue-600 font-bold hover:underline flex items-center gap-1"
                 >
                   <FiPlus /> Add New
                 </button>
               </div>
               <select
-                className="w-full border-slate-200 rounded-lg p-3 text-sm mt-1 bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                className="w-full border-slate-200 rounded-lg p-3 text-md mt-1 bg-white focus:ring-2 focus:ring-blue-500 outline-none"
                 value={formData.materialType}
                 onChange={(e) => setFormData({ ...formData, materialType: e.target.value })}
                 required
@@ -198,19 +198,19 @@ export default function AddMaterialModal({ onClose, onSuccess, initialData }) {
             </div>
             <div>
               <div className="flex justify-between items-center mt-1">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+                <label className="text-md font-medium text-slate-800">
                   Unit (UOM)
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowQuickAdd("unit")}
-                  className="text-[10px] text-blue-600 font-bold hover:underline flex items-center gap-1"
+                  className="text-md text-blue-600 font-bold hover:underline flex items-center gap-1"
                 >
                   <FiPlus /> Add New
                 </button>
               </div>
               <select
-                className="w-full border-slate-200 rounded-lg p-3 text-sm mt-1 bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+                className="w-full border-slate-200 rounded-lg p-3 text-md mt-1 bg-white focus:ring-2 focus:ring-blue-500 outline-none"
                 value={formData.unit}
                 onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
                 required
@@ -226,30 +226,30 @@ export default function AddMaterialModal({ onClose, onSuccess, initialData }) {
           {/* Row 3: Planning Metrics */}
           <div className="grid grid-cols-3 gap-4 bg-blue-50/50 p-4 rounded-xl border border-blue-100">
             <div>
-              <label className="text-xs font-bold text-blue-700 uppercase tracking-wide">Avg. Daily Consump.</label>
+              <label className="text-md font-medium text-blue-700">Avg. Daily Consump.</label>
               <input
                 type="number"
-                className="w-full border-blue-200 rounded-lg p-2 text-sm mt-1 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                className="w-full border-blue-200 rounded-lg p-2 text-md mt-1 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                 value={formData.avgConsumption}
                 onChange={(e) => setFormData({ ...formData, avgConsumption: e.target.value })}
                 placeholder="Daily Qty"
               />
             </div>
             <div>
-              <label className="text-xs font-bold text-blue-700 uppercase tracking-wide">Lead Time</label>
+              <label className="text-md font-medium text-blue-700">Lead Time</label>
               <input
                 type="number"
-                className="w-full border-blue-200 rounded-lg p-2 text-sm mt-1 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                className="w-full border-blue-200 rounded-lg p-2 text-md mt-1 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                 value={formData.leadTime}
                 onChange={(e) => setFormData({ ...formData, leadTime: e.target.value })}
                 placeholder="Days"
               />
             </div>
             <div>
-              <label className="text-xs font-bold text-blue-700 uppercase tracking-wide">Safety Stock</label>
+              <label className="text-md font-medium text-blue-700">Safety Stock</label>
               <input
                 type="number"
-                className="w-full border-blue-200 rounded-lg p-2 text-sm mt-1 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                className="w-full border-blue-200 rounded-lg p-2 text-md mt-1 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                 value={formData.safetyStock}
                 onChange={(e) => setFormData({ ...formData, safetyStock: e.target.value })}
                 placeholder="Buffer Qty"
@@ -261,12 +261,12 @@ export default function AddMaterialModal({ onClose, onSuccess, initialData }) {
           <div className="grid grid-cols-3 gap-4">
             {/* Opening Stock (Editable but handled carefully) */}
             <div>
-              <label className="text-xs font-bold text-emerald-600 uppercase tracking-wide">
+              <label className="text-md font-medium text-emerald-600">
                 {initialData ? "Current Stock" : "Opening Stock"}
               </label>
               <input
                 type="number"
-                className="w-full border-emerald-200 bg-emerald-50 rounded-lg p-3 text-sm font-bold text-emerald-900 mt-1 focus:ring-2 focus:ring-emerald-500 outline-none"
+                className="w-full border-emerald-200 bg-emerald-50 rounded-lg p-3 text-md font-medium text-emerald-900 mt-1 focus:ring-2 focus:ring-emerald-500 outline-none"
                 value={formData.openingStock}
                 // Allow editing stock on create, or manual adjustment on edit (optional)
                 onChange={(e) => setFormData({ ...formData, openingStock: e.target.value })}
@@ -274,27 +274,27 @@ export default function AddMaterialModal({ onClose, onSuccess, initialData }) {
                 disabled={!!initialData} // 🟢 Disable stock editing directly here to avoid sync issues, better to use adjustments
               />
             </div>
-            
+
             {/* Batch Number (Only for new) */}
             <div>
-              <label className="text-xs font-bold text-emerald-600 uppercase tracking-wide">
+              <label className="text-md font-medium text-emerald-600">
                 Batch / Lot No.
               </label>
               <input
                 type="text"
-                className={`w-full border-emerald-200 rounded-lg p-3 text-sm font-bold text-emerald-900 mt-1 outline-none ${initialData ? 'bg-slate-100 text-slate-400' : 'bg-emerald-50 focus:ring-2 focus:ring-emerald-500'}`}
+                className={`w-full border-emerald-200 rounded-lg p-3 text-md font-medium text-emerald-900 mt-1 outline-none ${initialData ? 'bg-slate-100 text-slate-400' : 'bg-emerald-50 focus:ring-2 focus:ring-emerald-500'}`}
                 value={formData.batchNumber}
                 onChange={(e) => setFormData({ ...formData, batchNumber: e.target.value })}
                 placeholder="e.g. OPENING-01"
                 disabled={!!initialData} // 🟢 Disable on edit
               />
             </div>
-            
+
             <div>
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Cost Per Unit</label>
+              <label className="text-md font-medium text-slate-700">Cost Per Unit</label>
               <input
                 type="number"
-                className="w-full border-slate-200 rounded-lg p-3 text-sm font-semibold mt-1 focus:ring-2 focus:ring-blue-500 outline-none"
+                className="w-full border-slate-200 rounded-lg p-3 text-md mt-1 focus:ring-2 focus:ring-blue-500 outline-none"
                 value={formData.costPerUnit}
                 onChange={(e) => setFormData({ ...formData, costPerUnit: e.target.value })}
                 placeholder="0.00"
@@ -304,7 +304,7 @@ export default function AddMaterialModal({ onClose, onSuccess, initialData }) {
 
           <button
             disabled={loading}
-            className="w-full bg-slate-900 hover:bg-black text-white font-bold py-3 rounded-xl flex justify-center items-center gap-2 shadow-lg transition-all"
+            className="w-full bg-slate-900 hover:bg-black text-white font-semibold py-3 rounded-xl flex justify-center items-center gap-2 shadow-lg transition-all"
           >
             {loading ? (
               "Saving..."

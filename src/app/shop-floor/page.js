@@ -205,26 +205,26 @@ export default function ShopFloorPage() {
 
   const getActionConfig = (job) => {
     const { currentStep, logisticsStatus, routing } = job;
-  
+
     // 1. HANDSHAKE: If goods are arriving from ANY vendor stage
     if (logisticsStatus === "In_Transit") {
-      return { 
-        text: "Receive from Vendor", 
-        actionType: "HANDSHAKE", 
-        nextStage: currentStep, 
-        color: "bg-emerald-600", 
-        label: "Goods Receipt", 
-        expectedQty: job.totalQty 
+      return {
+        text: "Receive from Vendor",
+        actionType: "HANDSHAKE",
+        nextStage: currentStep,
+        color: "bg-emerald-600",
+        label: "Goods Receipt",
+        expectedQty: job.totalQty
       };
     }
-  
+
     switch (currentStep) {
       case "Cutting_Pending":
         return { text: "Start Cutting", nextStage: "Cutting_Started", color: "bg-blue-600", label: "Cutting" };
-      
+
       case "Cutting_Started":
         return { text: "Cutting Done", nextStage: "Sewing_Started", color: "bg-amber-600", label: "Stitching" };
-  
+
       case "Sewing_Started":
         return { text: "Stitching Done", nextStage: "Stitching_Completed", color: "bg-indigo-600", label: "Stitching" };
 
@@ -232,22 +232,22 @@ export default function ShopFloorPage() {
       case "Stitching_Completed":
         const packingVendor = routing?.packing?.vendorName;
         if (packingVendor && packingVendor !== "In-House") {
-            return { 
-                text: `Send to ${packingVendor}`, 
-                nextStage: "Packaging_Pending", 
-                color: "bg-orange-500", 
-                label: "Vendor Handover" 
-            };
+          return {
+            text: `Send to ${packingVendor}`,
+            nextStage: "Packaging_Pending",
+            color: "bg-orange-500",
+            label: "Vendor Handover"
+          };
         }
         // If In-House, go straight to Start Packaging
         return { text: "Start Packaging", nextStage: "Packaging_Started", color: "bg-blue-600", label: "Packing" };
-  
+
       case "Packaging_Pending":
         return { text: "Start Packaging", nextStage: "Packaging_Started", color: "bg-blue-600", label: "Packing" };
-  
+
       case "Packaging_Started":
         return { text: "Packing Done", nextStage: "Packaging_Completed", color: "bg-purple-600", label: "Final QC" };
-  
+
       default:
         return null;
     }
@@ -300,19 +300,19 @@ export default function ShopFloorPage() {
         {/* Header Section */}
         <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-6">
           <div>
-            <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">
+            <h1 className="text-2xl font-bold text-slate-900 uppercase tracking-tight">
               Production Floor
             </h1>
-            <p className="text-slate-500 text-sm font-medium">
+            <p className="text-slate-00 text-md font-bold">
               Managing Active Production Pipeline.
             </p>
           </div>
           <div className="relative">
-            <FiSearch className="absolute left-3 top-3 text-slate-400" />
+            <FiSearch className="absolute left-3 top-3 text-slate-800" />
             <input
               type="text"
               placeholder="Search Job ID..."
-              className="pl-10 pr-4 py-2 bg-slate-50 border rounded-xl text-sm font-bold outline-none w-64"
+              className="pl-10 pr-4 py-2 bg-slate-50 border border-slate-600 rounded-xl text-md font-bold outline-none w-64"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -323,13 +323,12 @@ export default function ShopFloorPage() {
         <div className="flex gap-3 overflow-x-auto pb-6 scrollbar-hide">
           <button
             onClick={() => setFilterStage("ALL")}
-            className={`flex-shrink-0 px-5 py-3 rounded-2xl border-2 transition-all flex items-center gap-3 ${
-              filterStage === "ALL"
-                ? "bg-slate-900 border-slate-900 text-white shadow-lg"
-                : "bg-white border-slate-100 text-slate-500 hover:border-slate-300"
-            }`}
+            className={`flex-shrink-0 px-5 py-3 rounded-2xl border-2 transition-all flex items-center gap-3 ${filterStage === "ALL"
+              ? "bg-slate-900 border-slate-900 text-white shadow-lg"
+              : "bg-white border-slate-100 text-slate-500 hover:border-slate-300"
+              }`}
           >
-            <span className="font-black text-lg">
+            <span className="font-bold text-lg">
               {
                 jobs.filter(
                   (j) =>
@@ -339,7 +338,7 @@ export default function ShopFloorPage() {
                 ).length
               }
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-widest">
+            <span className="text-md font-bold uppercase tracking-widest">
               Active
             </span>
           </button>
@@ -369,16 +368,15 @@ export default function ShopFloorPage() {
               <button
                 key={step.id}
                 onClick={() => setFilterStage(step.id)}
-                className={`flex-shrink-0 px-5 py-3 rounded-2xl border-2 transition-all flex items-center gap-3 ${
-                  filterStage === step.id
-                    ? "bg-blue-600 border-blue-600 text-white shadow-lg"
-                    : "bg-white border-slate-100 text-slate-500 hover:border-slate-200"
-                }`}
+                className={`flex-shrink-0 px-5 py-3 rounded-2xl border-2 transition-all flex items-center gap-3 ${filterStage === step.id
+                  ? "bg-blue-600 border-blue-600 text-white shadow-lg"
+                  : "bg-white border-slate-100 text-slate-500 hover:border-slate-200"
+                  }`}
               >
                 <step.icon size={16} />
                 <div className="text-left">
-                  <div className="font-black text-sm leading-none">{count}</div>
-                  <div className="text-[9px] font-bold uppercase mt-1">
+                  <div className="font-bold text-sm leading-none">{count}</div>
+                  <div className="text-md font-bold uppercase mt-1">
                     {step.label}
                   </div>
                 </div>
@@ -388,8 +386,8 @@ export default function ShopFloorPage() {
         </div>
 
         <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-sm overflow-x-auto">
-          <table className="w-full text-left text-sm min-w-[1000px]">
-            <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] border-b border-slate-200">
+          <table className="w-full text-left text-md min-w-[1000px]">
+            <thead className="bg-slate-50 text-slate-800 font-semibold uppercase text-lg tracking-wide border-b border-slate-200">
               <tr>
                 <th className="p-4 w-56">Job & Product Info</th>
                 <th className="p-4 text-center">Process Pipeline</th>
@@ -430,30 +428,30 @@ export default function ShopFloorPage() {
                   >
                     <td className="p-4 align-top">
                       <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="font-mono text-blue-600 font-bold text-[10px] bg-blue-50 px-2 py-0.5 rounded">
+                        <span className="font-mono text-blue-700 font-bold text-lg bg-blue-50 px-2 py-0.5 rounded">
                           {job.jobId}
                         </span>
                         {displayLot && (
-                          <span className="font-mono text-purple-600 font-bold text-[10px] bg-purple-50 px-2 py-0.5 rounded border border-purple-100">
+                          <span className="font-mono text-purple-700 font-bold text-lg bg-purple-50 px-2 py-0.5 rounded border border-purple-100">
                             LOT: {displayLot}
                           </span>
                         )}
                       </div>
-                      <div className="font-bold text-slate-800 text-sm mt-1">
+                      <div className="font-bold text-slate-800 text-md mt-1">
                         {job.productId?.name}
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                      <div className="text-md text-slate-800 font-mono mt-0.5">
                         {job.productId?.sku || "NO-SKU"}
                       </div>
-                      <div className="text-[10px] text-slate-500 font-bold mt-2 uppercase">
+                      <div className="text-md text-slate-800 font-bold mt-2 uppercase">
                         Qty: {job.totalQty} |{" "}
-                        <span className="text-slate-400 font-medium">
+                        <span className="text-slate-800 font-medium">
                           Client: {job.planId?.clientName || "Internal"}
                         </span>
                       </div>
                       <button
                         onClick={() => setSelectedJob(job)}
-                        className="text-[10px] text-blue-500 font-bold flex items-center gap-1 mt-3 hover:underline tracking-tight"
+                        className="text-md text-blue-500 font-bold flex items-center gap-1 mt-3 hover:underline tracking-tight"
                       >
                         <FiClock /> TIMELINE LOG
                       </button>
@@ -470,22 +468,20 @@ export default function ShopFloorPage() {
                               className="flex-1 flex flex-col items-center"
                             >
                               <div
-                                className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] transition-all ${
-                                  status === "completed"
-                                    ? "bg-emerald-500 text-white"
-                                    : status === "active"
+                                className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] transition-all ${status === "completed"
+                                  ? "bg-emerald-500 text-white"
+                                  : status === "active"
                                     ? "bg-blue-600 text-white shadow-lg scale-110"
-                                    : "bg-white border border-slate-200 text-slate-200"
-                                }`}
+                                    : "bg-white border border-slate-80 text-slate-800"
+                                  }`}
                               >
-                                <step.icon size={12} />
+                                <step.icon size={16} />
                               </div>
                               <span
-                                className={`text-[8px] mt-1 font-bold uppercase ${
-                                  status === "active"
-                                    ? "text-blue-600"
-                                    : "text-slate-300"
-                                }`}
+                                className={`text-md mt-1 font-bold uppercase ${status === "active"
+                                  ? "text-blue-600"
+                                  : "text-slate-800"
+                                  }`}
                               >
                                 {step.label}
                               </span>
@@ -497,33 +493,32 @@ export default function ShopFloorPage() {
 
                     <td className="p-4 align-top">
                       <div
-                        className={`flex flex-col gap-1 text-xs font-bold ${
-                          isJobWork ? "text-amber-600" : "text-slate-600"
-                        }`}
+                        className={`flex flex-col gap-1 text-md font-bold ${isJobWork ? "text-amber-600" : "text-slate-600"
+                          }`}
                       >
                         <div className="flex items-center gap-2">
                           <FiMapPin className="mt-0.5" />
                           <span>{currentLocation}</span>
                         </div>
                         {isJobWork && (
-                          <div className="text-[9px] bg-amber-50 px-1 py-0.5 rounded border border-amber-100 uppercase tracking-tighter w-fit ml-6">
+                          <div className="text-md bg-amber-50 px-1 py-0.5 rounded border border-amber-100 uppercase tracking-tighter w-fit ml-6">
                             Job Work Active
                           </div>
                         )}
                         {job.currentStep === "Packaging_Pending" && (
                           <div className="mt-2 p-2 bg-blue-50 border border-blue-100 rounded-lg animate-pulse">
-                            <p className="text-[9px] font-black text-blue-600 uppercase">
+                            <p className="text-md font-black text-blue-600 uppercase">
                               Ready for Packaging
                             </p>
-                            <p className="text-xs font-black text-slate-800 flex items-center gap-1 mt-0.5">
+                            <p className="text-md font-black text-slate-800 flex items-center gap-1 mt-0.5">
                               <FiPackage size={12} /> SFG Lot: SFG-
                               {job.jobId.split("-").pop()}
                             </p>
                           </div>
                         )}
-                        <div className="flex items-center gap-1 text-slate-400 mt-1 ml-6 text-[10px]">
+                        <div className="flex items-center gap-1 text-slate-800 mt-1 ml-6 text-md">
                           <FiChevronsRight /> Next:{" "}
-                          <span className="text-slate-600 font-bold uppercase">
+                          <span className="text-slate-700 font-bold uppercase">
                             {nextStepLabel}
                           </span>
                         </div>
@@ -534,7 +529,7 @@ export default function ShopFloorPage() {
                       {action ? (
                         <button
                           onClick={() => triggerAction(job, action)}
-                          className={`px-4 py-2 text-white text-[11px] font-black rounded-lg shadow-sm active:scale-95 transition-all ${action.color} mb-2 shadow-lg hover:brightness-110 flex items-center gap-2 ml-auto`}
+                          className={`px-4 py-2 text-white text-[11px] font-bold rounded-lg shadow-sm active:scale-95 transition-all ${action.color} mb-2 shadow-lg hover:brightness-110 flex items-center gap-2 ml-auto`}
                         >
                           {action.text}
                           {action.actionType === "HANDSHAKE" ? (
@@ -546,21 +541,21 @@ export default function ShopFloorPage() {
                       ) : (
                         <>
                           {job.logisticsStatus === "In_Transit" ? (
-                            <div className="bg-blue-50 text-blue-700 px-3 py-2 rounded-lg text-[10px] font-black uppercase inline-flex items-center gap-2 border border-blue-200">
+                            <div className="bg-blue-50 text-blue-700 px-3 py-2 rounded-lg text-md font-bold uppercase inline-flex items-center gap-2 border border-blue-200">
                               <FiActivity className="animate-spin" /> In Transit
                               from Vendor
                             </div>
                           ) : job.status === "QC_Pending" ||
                             job.status === "QC_HOLD" ||
                             job.status === "QC_HOLD" ? (
-                            <div className="bg-amber-50 text-amber-700 px-3 py-2 rounded-lg text-[10px] font-black uppercase inline-flex items-center gap-1 border border-amber-200">
+                            <div className="bg-amber-50 text-amber-700 px-3 py-2 rounded-lg text-md font-bold uppercase inline-flex items-center gap-1 border border-amber-200">
                               <FiActivity className="animate-pulse" />{" "}
                               {job.status === "QC_HOLD"
                                 ? "QC Review Needed"
                                 : "Awaiting QC Check"}
                             </div>
                           ) : (
-                            <span className="text-xs italic text-slate-300">
+                            <span className="text-md italic text-slate-300">
                               In Process
                             </span>
                           )}
@@ -568,8 +563,8 @@ export default function ShopFloorPage() {
                       )}
 
                       {hasHistory && (
-                        <div className="text-left mt-2 bg-slate-50 border border-slate-200 rounded-lg p-3 text-[10px] shadow-sm">
-                          <div className="font-bold text-slate-600 mb-2 flex items-center gap-1 border-b border-slate-200 pb-1">
+                        <div className="text-left mt-2 bg-slate-50 border border-slate-200 rounded-lg p-3 text-md shadow-sm">
+                          <div className="font-bold text-slate-800 mb-2 flex items-center gap-1 border-b border-slate-200 pb-1">
                             <FiCheckCircle size={10} /> ISSUED MATERIAL
                             (History)
                           </div>
@@ -577,7 +572,7 @@ export default function ShopFloorPage() {
                             {job.issuedMaterials.map((item, idx) => (
                               <div
                                 key={idx}
-                                className="flex justify-between text-slate-500 font-mono text-[9px] bg-white px-2 py-1 rounded border border-slate-100"
+                                className="flex justify-between text-slate-800 font-mono text-md bg-white px-2 py-1 rounded border border-slate-100"
                               >
                                 <span>{item.materialName}</span>
                                 <span>
@@ -610,7 +605,7 @@ export default function ShopFloorPage() {
               <div className="bg-emerald-600 p-6 text-white flex items-center gap-3">
                 <FiBox size={24} />
                 <div>
-                  <h2 className="text-xl font-black uppercase tracking-tight">
+                  <h2 className="text-xl font-bold uppercase tracking-tight">
                     Confirm Physical Receipt
                   </h2>
                   <p className="text-[10px] font-bold opacity-80 uppercase tracking-widest mt-1">
@@ -622,22 +617,22 @@ export default function ShopFloorPage() {
               <div className="p-6 space-y-6">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                    <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">
                       Expected from Vendor
                     </label>
-                    <div className="text-2xl font-black text-slate-700">
+                    <div className="text-2xl font-bold text-slate-700">
                       {receiveModal.expectedQty}{" "}
                       <span className="text-sm">pcs</span>
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-emerald-600 uppercase mb-1">
+                    <label className="block text-xs font-bold text-emerald-600 uppercase mb-1">
                       Actually Received
                     </label>
                     <input
                       type="number"
                       autoFocus
-                      className="w-full p-3 bg-white border-2 border-emerald-100 rounded-xl font-black text-2xl text-emerald-600 focus:border-emerald-500 outline-none transition-all"
+                      className="w-full p-3 bg-white border-2 border-emerald-100 rounded-xl font-bold text-2xl text-emerald-600 focus:border-emerald-500 outline-none transition-all"
                       value={receiveModal.receivedQty}
                       onChange={(e) =>
                         setReceiveModal({
@@ -668,7 +663,7 @@ export default function ShopFloorPage() {
                   </button>
                   <button
                     onClick={handleHandshakeSubmit}
-                    className="flex-1 py-3 bg-emerald-600 text-white font-black rounded-xl shadow-lg hover:bg-emerald-700 transition-all uppercase text-[11px]"
+                    className="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transition-all uppercase text-[11px]"
                   >
                     Confirm & Log Receipt
                   </button>
@@ -685,7 +680,7 @@ export default function ShopFloorPage() {
               <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
                 <FiAlertTriangle size={32} />
               </div>
-              <h3 className="text-xl font-black text-slate-900 mb-2">
+              <h3 className="text-xl font-bold text-slate-900 mb-2">
                 {confirmDialog.title}
               </h3>
               <p className="text-sm text-slate-500 font-medium mb-8">
@@ -733,17 +728,17 @@ export default function ShopFloorPage() {
                     className="flex gap-4 border-l-2 border-blue-100 pl-4 py-2"
                   >
                     <div className="flex-1">
-                      <p className="text-[10px] text-slate-400 font-bold">
+                      <p className="text-md text-slate-800 font-bold">
                         {new Date(log.timestamp || log.date).toLocaleString()}
                       </p>
-                      <p className="text-sm font-bold text-slate-800">
+                      <p className="text-md font-bold text-slate-800">
                         {log.action || log.stage}
                       </p>
-                      <p className="text-xs text-slate-500 mt-1 bg-slate-50 p-3 rounded-lg border border-slate-100 whitespace-pre-line">
+                      <p className="text-md text-slate-800 mt-1 bg-slate-50 p-3 rounded-lg border border-slate-100 whitespace-pre-line">
                         {log.details}
                       </p>
                       {log.performedBy && (
-                        <p className="text-[10px] text-slate-400 mt-2 flex items-center gap-1">
+                        <p className="text-md text-slate-800 mt-2 flex items-center gap-1">
                           <FiUser size={10} /> Done by: {log.performedBy}
                         </p>
                       )}

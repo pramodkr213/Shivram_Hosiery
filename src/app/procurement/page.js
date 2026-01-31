@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useSearchParams } from "next/navigation"; // 🟢 Add this line
 import api from "@/utils/api";
 import AuthGuard from "@/components/AuthGuard";
 import {
@@ -23,6 +24,7 @@ import {
 } from "react-icons/fi";
 
 export default function ProcurementPage() {
+  const searchParams = useSearchParams();
   const [vendors, setVendors] = useState([]);
   const [materials, setMaterials] = useState([]);
   const [products, setProducts] = useState([]);
@@ -68,6 +70,36 @@ export default function ProcurementPage() {
   useEffect(() => {
     fetchData();
   }, []);
+
+  // 🟢 New Section: Sync Data from Production Planner URL
+  useEffect(() => {
+    const itemId = searchParams.get("itemId");
+    const qty = searchParams.get("qty");
+    const type = searchParams.get("type"); // 'RM' or 'FG'
+    const name = searchParams.get("name");
+
+    if (itemId && qty && type) {
+      // 1. Switch to correct tab
+      setActiveTab(type);
+
+      // 2. Auto-fill the form items
+      setFormData((prev) => ({
+        ...prev,
+        items: [
+          {
+            itemId: itemId,
+            itemType: type === "RM" ? "Raw Material" : "Finished Good",
+            qty: qty,
+            unitPrice: "", // User fills the negotiated price
+            searchQuery: name || "",
+          },
+        ],
+      }));
+
+      // 3. Optional: Smooth scroll to form
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [searchParams]);
 
   const fetchData = async () => {
     try {
@@ -358,7 +390,7 @@ export default function ProcurementPage() {
             <h1 className="text-3xl font-extrabold text-slate-900">
               Procurement Hub
             </h1>
-            <p className="text-slate-500 mt-2">
+            <p className="text-slate-800 mt-2 text-md font-semibold">
               Manage Purchases, Stock Strategy & Suppliers.
             </p>
           </div>
@@ -372,7 +404,7 @@ export default function ProcurementPage() {
 
         <div className="gap-8">
           <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 h-fit scroll-mt-10">
-            <h3 className="font-bold text-xl mb-6 flex items-center gap-2 text-slate-800">
+            <h3 className="font-bold text-2xl mb-6 flex items-center gap-2 text-slate-800">
               <FiShoppingCart />
               {selectedJobId ? (
                 <span className="text-purple-600">Fulfilling Request...</span>
@@ -389,11 +421,10 @@ export default function ProcurementPage() {
                   setFormData({ ...formData, itemType: "Raw Material" });
                   setSelectedJobId(null);
                 }}
-                className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${
-                  activeTab === "RM"
-                    ? "bg-slate-900 text-white shadow-md"
-                    : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                }`}
+                className={`flex-1 py-3 rounded-xl text-md font-bold transition-all ${activeTab === "RM"
+                  ? "bg-slate-900 text-white shadow-md"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
               >
                 Raw Material
               </button>
@@ -403,11 +434,10 @@ export default function ProcurementPage() {
                   setActiveTab("FG");
                   setFormData({ ...formData, itemType: "Finished Good" });
                 }}
-                className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${
-                  activeTab === "FG"
-                    ? "bg-slate-900 text-white shadow-md"
-                    : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                }`}
+                className={`flex-1 py-3 rounded-xl text-md font-bold transition-all ${activeTab === "FG"
+                  ? "bg-slate-900 text-white shadow-md"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
               >
                 Finished Goods
               </button>
@@ -415,7 +445,7 @@ export default function ProcurementPage() {
 
             <form onSubmit={handlePurchase} className="space-y-5">
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 block">
+                <label className="text-lg  text-slate-900 uppercase tracking-wider mb-1 block">
                   Select{" "}
                   {activeTab === "RM"
                     ? "Material Supplier"
@@ -459,12 +489,12 @@ export default function ProcurementPage() {
                     )}
                     <div className="grid grid-cols-1 gap-4">
                       <div className="relative">
-                        <label className="text-[10px] font-black text-slate-400 uppercase mb-1 block">
+                        <label className="text-md font-bold text-slate-700 uppercase mb-1 block">
                           Item Name
                         </label>
                         <input
                           type="text"
-                          className="w-full p-3 border border-slate-200 rounded-xl font-bold text-sm"
+                          className="w-full p-3 border border-slate-200 rounded-xl font-bold text-md"
                           placeholder="Search item..."
                           value={item.searchQuery}
                           onChange={(e) => {
@@ -491,7 +521,7 @@ export default function ProcurementPage() {
                                   onClick={() =>
                                     handleRowSelectItem(index, res)
                                   }
-                                  className="p-3 hover:bg-blue-50 cursor-pointer font-bold text-xs"
+                                  className="p-3 hover:bg-blue-50 cursor-pointer font-bold text-md"
                                 >
                                   {res.name}
                                 </div>
@@ -503,7 +533,7 @@ export default function ProcurementPage() {
                         <input
                           type="number"
                           placeholder="Qty"
-                          className="p-3 border border-slate-200 rounded-xl font-bold text-sm"
+                          className="p-3 border border-slate-200 rounded-xl font-bold text-md"
                           value={item.qty}
                           onChange={(e) =>
                             updateItemRow(index, "qty", e.target.value)
@@ -512,7 +542,7 @@ export default function ProcurementPage() {
                         <input
                           type="number"
                           placeholder="Rate"
-                          className="p-3 border border-slate-200 rounded-xl font-bold text-sm"
+                          className="p-3 border border-slate-200 rounded-xl font-bold text-md"
                           value={item.unitPrice}
                           onChange={(e) =>
                             updateItemRow(index, "unitPrice", e.target.value)
@@ -525,7 +555,7 @@ export default function ProcurementPage() {
                 <button
                   type="button"
                   onClick={addItemRow}
-                  className="w-full py-3 border-2 border-dashed border-slate-300 rounded-xl text-slate-500 font-bold text-xs uppercase hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
+                  className="w-full py-3 border-2 border-dashed border-slate-500 rounded-xl text-slate-800 font-extrabold text-md uppercase hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
                 >
                   <FiPlus /> Add Another Product
                 </button>
@@ -533,7 +563,7 @@ export default function ProcurementPage() {
 
               <div className="grid grid-cols-2 gap-4 mt-4">
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">
+                  <label className="block text-md font-black text-slate-600 uppercase mb-1">
                     Discount (%)
                   </label>
                   <input
@@ -549,7 +579,7 @@ export default function ProcurementPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">
+                  <label className="block text-md font-black text-slate-600 uppercase mb-1">
                     GST (%)
                   </label>
                   <input
@@ -564,7 +594,7 @@ export default function ProcurementPage() {
               </div>
 
               <div className="bg-slate-50 p-4 rounded-xl flex justify-between items-center border border-slate-100">
-                <span className="text-xs font-bold text-slate-400 uppercase">
+                <span className="text-md font-bold text-slate-600 uppercase">
                   Total Payable (Incl. GST)
                 </span>
                 <span className="text-2xl font-black text-slate-900">
@@ -574,13 +604,12 @@ export default function ProcurementPage() {
 
               <button
                 disabled={isProcessingPurchase}
-                className={`w-full font-bold py-4 rounded-xl shadow-lg transition-all transform flex items-center justify-center gap-2 ${
-                  isProcessingPurchase
-                    ? "bg-slate-400 cursor-not-allowed"
-                    : selectedJobId
+                className={`w-full font-bold py-4 rounded-xl shadow-lg transition-all transform flex items-center justify-center gap-2 ${isProcessingPurchase
+                  ? "bg-slate-400 cursor-not-allowed"
+                  : selectedJobId
                     ? "bg-purple-600 hover:bg-purple-700 active:scale-[0.98]"
                     : "bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98]"
-                } text-white`}
+                  } text-white`}
               >
                 {isProcessingPurchase ? (
                   <>
@@ -699,7 +728,7 @@ export default function ProcurementPage() {
                 <h3 className="font-bold text-lg text-red-800 flex items-center gap-2">
                   <FiActivity className="text-red-600" /> Critical Stock Levels
                 </h3>
-                <span className="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">
+                <span className="bg-red-600 text-white text-sm font-black px-2 py-0.5 rounded-full">
                   {criticalStock.length} Items Low
                 </span>
               </div>
@@ -724,31 +753,28 @@ export default function ProcurementPage() {
                 <div className="flex bg-slate-100 p-1 rounded-xl border border-red-100 w-full sm:w-auto">
                   <button
                     onClick={() => setCritTypeFilter("ALL")}
-                    className={`flex-1 sm:flex-none px-4 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
-                      critTypeFilter === "ALL"
-                        ? "bg-red-500 text-white shadow-sm"
-                        : "text-slate-500 hover:bg-slate-200"
-                    }`}
+                    className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-black uppercase tracking-wider rounded-lg transition-all ${critTypeFilter === "ALL"
+                      ? "bg-red-500 text-white shadow-sm"
+                      : "text-slate-500 hover:bg-slate-200"
+                      }`}
                   >
                     All Items
                   </button>
                   <button
                     onClick={() => setCritTypeFilter("RM")}
-                    className={`flex-1 sm:flex-none px-4 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
-                      critTypeFilter === "RM"
-                        ? "bg-red-500 text-white shadow-sm"
-                        : "text-slate-500 hover:bg-slate-200"
-                    }`}
+                    className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-black uppercase tracking-wider rounded-lg transition-all ${critTypeFilter === "RM"
+                      ? "bg-red-500 text-white shadow-sm"
+                      : "text-slate-500 hover:bg-slate-200"
+                      }`}
                   >
                     Raw Material
                   </button>
                   <button
                     onClick={() => setCritTypeFilter("FG")}
-                    className={`flex-1 sm:flex-none px-4 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all ${
-                      critTypeFilter === "FG"
-                        ? "bg-red-500 text-white shadow-sm"
-                        : "text-slate-500 hover:bg-slate-200"
-                    }`}
+                    className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-black uppercase tracking-wider rounded-lg transition-all ${critTypeFilter === "FG"
+                      ? "bg-red-500 text-white shadow-sm"
+                      : "text-slate-500 hover:bg-slate-200"
+                      }`}
                   >
                     Finished Goods
                   </button>
@@ -757,9 +783,9 @@ export default function ProcurementPage() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-left text-lg">
                 <thead>
-                  <tr className="bg-red-50/30 text-red-900/50 uppercase text-[10px] font-bold border-b border-red-50">
+                  <tr className="bg-red-50/30 text-red-900/50 uppercase text-lg font-bold border-b border-red-50">
                     <th className="px-6 py-3">Item Details</th>
                     <th className="px-6 py-3">Current Stock</th>
                     <th className="px-6 py-3">Safety Level</th>
@@ -778,11 +804,10 @@ export default function ProcurementPage() {
                           {item.name}
                         </div>
                         <div
-                          className={`text-[9px] font-black uppercase flex items-center gap-1 ${
-                            item.type === "Raw Material"
-                              ? "text-blue-500"
-                              : "text-purple-500"
-                          }`}
+                          className={`text-md font-black uppercase flex items-center gap-1 ${item.type === "Raw Material"
+                            ? "text-blue-500"
+                            : "text-purple-500"
+                            }`}
                         >
                           {item.type === "Raw Material" ? (
                             <FiBox size={10} />
@@ -827,7 +852,7 @@ export default function ProcurementPage() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in">
             <div className="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-100">
               <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                <h3 className="font-bold text-slate-800">Add New Vendor</h3>
+                <h3 className="font-bold text-slate-900 text-lg">Add New Vendor</h3>
                 <button
                   onClick={() => setShowVendorModal(false)}
                   className="p-2 hover:bg-slate-200 rounded-full transition-colors"
@@ -837,7 +862,7 @@ export default function ProcurementPage() {
               </div>
               <form onSubmit={handleAddVendor} className="p-6 space-y-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
+                  <label className="text-md font-bold text-slate-600 uppercase mb-1 block">
                     Vendor Name
                   </label>
                   <input
@@ -851,7 +876,7 @@ export default function ProcurementPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
+                  <label className="text-md font-bold text-slate-600 uppercase mb-1 block">
                     Category
                   </label>
                   <div className="relative">
@@ -878,7 +903,7 @@ export default function ProcurementPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
+                    <label className="text-md font-bold text-slate-600 uppercase mb-1 block">
                       Phone
                     </label>
                     <input
@@ -891,7 +916,7 @@ export default function ProcurementPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
+                    <label className="text-md font-bold text-slate-600 uppercase mb-1 block">
                       Email
                     </label>
                     <input
@@ -906,7 +931,7 @@ export default function ProcurementPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
+                  <label className="text-md font-bold text-slate-600 uppercase mb-1 block">
                     Address
                   </label>
                   <textarea
@@ -920,7 +945,7 @@ export default function ProcurementPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">
+                  <label className="text-md font-bold text-slate-600 uppercase mb-1 block">
                     GST Number
                   </label>
                   <input
@@ -942,11 +967,10 @@ export default function ProcurementPage() {
                   </button>
                   <button
                     disabled={isSubmittingVendor}
-                    className={`flex-1 font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 ${
-                      isSubmittingVendor
-                        ? "bg-slate-400"
-                        : "bg-slate-900 hover:bg-slate-800"
-                    } text-white`}
+                    className={`flex-1 font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 ${isSubmittingVendor
+                      ? "bg-slate-400"
+                      : "bg-slate-900 hover:bg-slate-800"
+                      } text-white`}
                   >
                     {isSubmittingVendor ? (
                       <>

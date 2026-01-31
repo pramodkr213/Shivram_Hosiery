@@ -22,8 +22,8 @@ export default function StrategyModal({
   const remainingForOrder = isManual
     ? totalOrder
     : isGlobal
-    ? plan.unplannedQty
-    : totalOrder - alreadyPlanned - alreadyDispatched;
+      ? plan.unplannedQty
+      : totalOrder - alreadyPlanned - alreadyDispatched;
 
   // Math for Inventory Health (Refill)
   const currentStock = plan.product?.stock?.warehouse || 0;
@@ -191,7 +191,7 @@ export default function StrategyModal({
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden border border-slate-100 flex flex-col max-h-[90vh]">
         <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
           <div>
-            <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+            <h3 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
               {isManual && (
                 <span className="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded uppercase">
                   Direct
@@ -199,7 +199,7 @@ export default function StrategyModal({
               )}
               Production Split Strategy
             </h3>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-lg  text-bold text-slate-800 mt-1">
               {isManual
                 ? `Planning stock for ${plan.product.name}`
                 : "Plan for order fulfillment and inventory health."}
@@ -216,7 +216,7 @@ export default function StrategyModal({
         {/* 🟢 STATS HEADER */}
         <div className="grid grid-cols-4 gap-4 p-6 bg-blue-50 border-b border-blue-100">
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-tight">
+            <p className="text-lg font-bold text-slate-800 uppercase tracking-tight">
               {isManual ? "Requested" : "Order Pending"}
             </p>
             <p className="text-xl font-black text-slate-800">
@@ -224,29 +224,28 @@ export default function StrategyModal({
             </p>
           </div>
           <div>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-tight">
+            <p className="text-lg font-bold text-slate-700 uppercase tracking-tight">
               Refill Needed
             </p>
             <p className="text-xl font-bold text-purple-600">+{refillNeeded}</p>
           </div>
           <div className="bg-white/50 p-2 rounded-lg border border-blue-100">
-            <p className="text-[10px] font-bold text-blue-400 uppercase tracking-tight text-center">
+            <p className="text-lg font-bold text-blue-400 uppercase tracking-tight text-center">
               Suggested Plan
             </p>
-            <p className="text-2xl font-black text-blue-700 text-center">
+            <p className="text-xl font-black text-blue-800 text-center">
               {maxSuggestedToPlan}
             </p>
           </div>
           <div className="flex flex-col justify-center">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-tight">
+            <p className="text-lg font-bold text-slate-700 uppercase tracking-tight">
               Assigned Now
             </p>
             <p
-              className={`text-xl font-black ${
-                totalAssigned > maxSuggestedToPlan && !isManual
-                  ? "text-red-600"
-                  : "text-emerald-600"
-              }`}
+              className={`text-xl font-black ${totalAssigned > maxSuggestedToPlan && !isManual
+                ? "text-red-600"
+                : "text-emerald-600"
+                }`}
             >
               {totalAssigned}
             </p>
@@ -276,12 +275,12 @@ export default function StrategyModal({
                     #{index + 1}
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-500 uppercase">
+                    <span className="text-md font-bold text-slate-800 uppercase">
                       Qty:
                     </span>
                     <input
                       type="number"
-                      className="w-20 p-1.5 text-center font-bold border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="w-20 p-1.5 text-center font-bold border border-slate-800 rounded focus:ring-2 focus:ring-blue-500 outline-none"
                       value={split.qty}
                       onChange={(e) =>
                         updateSplit(split.id, "qty", Number(e.target.value))
@@ -289,7 +288,7 @@ export default function StrategyModal({
                     />
                   </div>
                   <select
-                    className="p-1.5 text-sm font-bold border border-slate-300 rounded focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="p-1.5 text-sm font-bold border border-slate-800 rounded focus:ring-2 focus:ring-blue-500 outline-none"
                     value={split.mode}
                     onChange={(e) =>
                       updateSplit(split.id, "mode", e.target.value)
@@ -356,8 +355,8 @@ export default function StrategyModal({
                     </div>
                   ) : (
                     <div className="border border-slate-100 rounded-lg overflow-hidden">
-                      <table className="w-full text-xs text-left">
-                        <thead className="bg-slate-50 font-bold text-slate-500">
+                      <table className="w-full text-md text-left">
+                        <thead className="bg-slate-50 font-bold text-slate-800">
                           <tr>
                             <th className="p-2">Stage</th>
                             <th className="p-2">Source</th>
@@ -382,11 +381,10 @@ export default function StrategyModal({
                                 </td>
                                 <td className="p-2">
                                   <select
-                                    className={`w-full p-1 border rounded text-xs transition-all ${
-                                      isStitching
-                                        ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                                        : "bg-white"
-                                    }`}
+                                    className={`w-full p-1 border rounded text-md transition-all ${isStitching
+                                      ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                                      : "bg-white"
+                                      }`}
                                     value={split.routing[stage].type}
                                     onChange={(e) =>
                                       updateRouting(
@@ -404,13 +402,12 @@ export default function StrategyModal({
                                 </td>
                                 <td className="p-2">
                                   {split.routing[stage].type === "Job Work" ||
-                                  split.routing[stage].type === "Job-Work" ? (
+                                    split.routing[stage].type === "Job-Work" ? (
                                     <select
-                                      className={`w-full p-1 border rounded text-xs transition-all ${
-                                        isStitching
-                                          ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                                          : "border-amber-200 bg-amber-50 text-amber-900"
-                                      }`}
+                                      className={`w-full p-1 border rounded text-md transition-all ${isStitching
+                                        ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                                        : "border-amber-200 bg-amber-50 text-amber-900"
+                                        }`}
                                       value={split.routing[stage].vendorName}
                                       onChange={(e) =>
                                         updateRouting(

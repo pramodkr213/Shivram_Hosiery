@@ -1,7 +1,7 @@
 "use client";
 import { useMemo } from "react";
-import { 
-  FiScissors, FiLayers, FiShield, FiPackage, FiCheckCircle, FiAlertCircle 
+import {
+  FiScissors, FiLayers, FiShield, FiPackage, FiCheckCircle, FiAlertCircle
 } from "react-icons/fi";
 
 export default function ProductionFunnel({ jobs = [] }) {
@@ -38,12 +38,12 @@ export default function ProductionFunnel({ jobs = [] }) {
       <div className="flex justify-between items-center mb-8">
         <div>
           <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Production Pipeline</h3>
-          <p className="text-[10px] text-slate-500 font-bold uppercase mt-1">Volume across active stages</p>
+          <p className="text-md text-slate-600 font-bold uppercase mt-1">Volume across active stages</p>
         </div>
         {pipelineStats.Held > 0 && (
           <div className="flex items-center gap-2 bg-red-50 text-red-600 px-4 py-2 rounded-xl border border-red-100 animate-pulse">
             <FiAlertCircle size={14} />
-            <span className="text-[10px] font-black uppercase">{pipelineStats.Held} Units on Hold</span>
+            <span className="text-md font-black uppercase">{pipelineStats.Held} Units on Hold</span>
           </div>
         )}
       </div>
@@ -53,12 +53,12 @@ export default function ProductionFunnel({ jobs = [] }) {
             <div className="flex justify-between items-end mb-1 px-1">
               <div className="flex items-center gap-2">
                 <stage.icon className="text-slate-400" size={14} />
-                <span className="text-[10px] font-black text-slate-500 uppercase">{stage.label}</span>
+                <span className="text-lg font-black text-slate-600 uppercase">{stage.label}</span>
               </div>
-              <span className="font-black text-slate-900 text-sm">{stage.val.toLocaleString()} PCS</span>
+              <span className="font-black text-slate-900 text-md">{stage.val.toLocaleString()} PCS</span>
             </div>
             <div className="w-full bg-slate-50 h-10 rounded-xl flex items-center px-1 border border-slate-100 overflow-hidden">
-              <div 
+              <div
                 className={`h-8 rounded-lg ${stage.color} shadow-lg transition-all duration-1000`}
                 style={{ width: `${Math.max((stage.val / maxVal) * 100, 5)}%` }}
               />

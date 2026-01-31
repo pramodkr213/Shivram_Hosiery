@@ -8,7 +8,7 @@ import {
 
 // 🟢 MODAL: QC INSPECTION
 const QCModal = ({ order, onClose, onSuccess, user }) => {
-  const item = order.selectedItem; 
+  const item = order.selectedItem;
   // 🎯 FIX: Support both naming conventions for accurate calculation
   const orderedTotal = Number(item?.orderedQty || item?.qtyOrdered || 0);
   const receivedSoFar = Number(item?.receivedQty || 0);
@@ -22,8 +22,8 @@ const QCModal = ({ order, onClose, onSuccess, user }) => {
     rejectedQty: "",
     reason: "",
     lotNumber: "",
-    billNumber: "", 
-    receivedDate: new Date().toISOString().split('T')[0], 
+    billNumber: "",
+    receivedDate: new Date().toISOString().split('T')[0],
     discountPercent: order.discountPercent || 0,
     gstPercent: order.gstPercent || 18,
   });
@@ -41,17 +41,17 @@ const QCModal = ({ order, onClose, onSuccess, user }) => {
     setLoading(true);
     try {
       const res = await api.put(`procurement/receive/${order._id}`, {
-        itemId: item.item_id, 
+        itemId: item.item_id,
         mode: "qc",
         qtyReceived: calculatedTotal,
         lotNumber: formData.lotNumber,
-        billNumber: formData.billNumber, 
-        receivedDate: formData.receivedDate, 
+        billNumber: formData.billNumber,
+        receivedDate: formData.receivedDate,
         qcBy: user?.name || "Unknown",
         sampleSize: formData.sampleSize,
         rejectedQty: formData.rejectedQty,
         reason: formData.reason,
-        orderedQty: orderedTotal, 
+        orderedQty: orderedTotal,
         discountPercent: formData.discountPercent,
         gstPercent: formData.gstPercent,
         breakdown: {
@@ -80,15 +80,15 @@ const QCModal = ({ order, onClose, onSuccess, user }) => {
             Inspector: {user?.name}
           </div>
         </div>
-        
+
         <div className="p-6 space-y-4 overflow-y-auto">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] font-black text-slate-400 uppercase flex items-center gap-1 mb-1"><FiCalendar /> Receipt Date</label>
+              <label className="text-md font-bold text-slate-800 uppercase flex items-center gap-1 mb-1"><FiCalendar /> Receipt Date</label>
               <input type="date" className="w-full border p-2 rounded font-bold text-sm bg-slate-50" value={formData.receivedDate} onChange={(e) => setFormData({ ...formData, receivedDate: e.target.value })} />
             </div>
             <div>
-              <label className="text-[10px] font-black text-slate-400 uppercase flex items-center gap-1 mb-1"><FiFileText /> Bill / Invoice #</label>
+              <label className="text-md font-bold text-slate-800 uppercase flex items-center gap-1 mb-1"><FiFileText /> Bill / Invoice #</label>
               <input type="text" placeholder="Enter Bill No." className="w-full border p-2 rounded font-bold text-sm" value={formData.billNumber} onChange={(e) => setFormData({ ...formData, billNumber: e.target.value })} />
             </div>
           </div>
@@ -96,64 +96,64 @@ const QCModal = ({ order, onClose, onSuccess, user }) => {
           <div className="bg-slate-50 p-3 rounded text-xs text-slate-500 border border-slate-200 flex justify-between items-center">
             <div>Checking: <span className="font-bold text-slate-800">{item?.itemName}</span></div>
             <div className="text-right">
-                Pending: <span className="font-bold text-red-600">{Math.max(0, remaining)}</span>
-                {extraPieces > 0 && <p className="text-orange-600 font-black animate-pulse flex items-center gap-1 justify-end"><FiPlusCircle /> +{extraPieces} Surplus</p>}
+              Pending: <span className="font-bold text-red-600">{Math.max(0, remaining)}</span>
+              {extraPieces > 0 && <p className="text-orange-600 font-bold animate-pulse flex items-center gap-1 justify-end"><FiPlusCircle /> +{extraPieces} Surplus</p>}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Breakdown</p>
+              <p className="text-md font-bold text-slate-800 uppercase tracking-wide">Breakdown</p>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">Boxes</label>
+                  <label className="text-md font-medium text-slate-800 uppercase">Boxes</label>
                   <input type="number" className="w-full border p-2 rounded mt-1 font-bold text-sm" value={formData.noOfBoxes} onChange={(e) => setFormData({ ...formData, noOfBoxes: e.target.value })} />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">Qty/Box</label>
+                  <label className="text-md font-medium text-slate-800 uppercase">Qty/Box</label>
                   <input type="number" className="w-full border p-2 rounded mt-1 font-bold text-sm" value={formData.qtyPerBox} onChange={(e) => setFormData({ ...formData, qtyPerBox: e.target.value })} />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-orange-600 uppercase ml-1">Loose</label>
+                  <label className="text-md font-medium text-orange-600 uppercase ml-1">Loose</label>
                   <input type="number" className="w-full border p-2 rounded mt-1 font-bold text-sm bg-orange-50" value={formData.looseQty} onChange={(e) => setFormData({ ...formData, looseQty: e.target.value })} />
                 </div>
               </div>
               <div className="pt-2 border-t border-slate-200 flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-500">Total:</span>
-                <span className="text-lg font-black text-slate-900">{calculatedTotal} Units</span>
+                <span className="text-md font-bold text-slate-800">Total:</span>
+                <span className="text-lg font-bold text-slate-900">{calculatedTotal} Units</span>
               </div>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-500 uppercase">Batch/Lot</label>
-                <input type="text" className="w-full border p-2 rounded mt-1 uppercase text-sm" placeholder="Auto" value={formData.lotNumber} onChange={(e) => setFormData({ ...formData, lotNumber: e.target.value })} />
+                <label className="text-md font-bold text-slate-800 uppercase">Batch/Lot</label>
+                <input type="text" className="w-full border p-2 rounded mt-1 uppercase text-md" placeholder="Auto" value={formData.lotNumber} onChange={(e) => setFormData({ ...formData, lotNumber: e.target.value })} />
               </div>
               <div className="grid grid-cols-2 gap-2 bg-blue-50 p-2 rounded border border-blue-100">
                 <div>
-                  <label className="text-[8px] font-black text-blue-600 uppercase">Disc (%)</label>
-                  <input type="number" className="w-full border p-1 rounded text-xs font-bold" value={formData.discountPercent} onChange={(e) => setFormData({ ...formData, discountPercent: e.target.value })} />
+                  <label className="text-md font-bold text-blue-600 uppercase">Disc (%)</label>
+                  <input type="number" className="w-full border p-1 rounded text-md font-bold" value={formData.discountPercent} onChange={(e) => setFormData({ ...formData, discountPercent: e.target.value })} />
                 </div>
                 <div>
-                  <label className="text-[8px] font-black text-blue-600 uppercase">GST (%)</label>
-                  <input type="number" className="w-full border p-1 rounded text-xs font-bold" value={formData.gstPercent} onChange={(e) => setFormData({ ...formData, gstPercent: e.target.value })} />
+                  <label className="text-md font-bold text-blue-600 uppercase">GST (%)</label>
+                  <input type="number" className="w-full border p-1 rounded text-md font-bold" value={formData.gstPercent} onChange={(e) => setFormData({ ...formData, gstPercent: e.target.value })} />
                 </div>
               </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4 bg-purple-50/50 p-4 rounded border border-purple-100">
             <div>
-              <label className="text-xs font-bold text-purple-700 uppercase">Sample Size</label>
+              <label className="text-md font-bold text-purple-700 uppercase">Sample Size</label>
               <input type="number" className="w-full border border-purple-200 p-2 rounded mt-1 font-bold" value={formData.sampleSize} onChange={(e) => setFormData({ ...formData, sampleSize: e.target.value })} />
             </div>
             <div>
-              <label className="text-xs font-bold text-red-600 uppercase">Rejected Qty</label>
+              <label className="text-md font-bold text-red-600 uppercase">Rejected Qty</label>
               <input type="number" className="w-full border border-red-200 p-2 rounded mt-1 font-bold text-red-600" value={formData.rejectedQty} onChange={(e) => setFormData({ ...formData, rejectedQty: e.target.value })} />
             </div>
           </div>
         </div>
 
         <div className="px-6 py-4 border-t border-slate-200 flex justify-end gap-3 bg-slate-50 shrink-0">
-          <button onClick={onClose} className="px-4 py-2 text-slate-600 font-bold hover:bg-slate-200 rounded text-sm transition-all">Cancel</button>
+          <button onClick={onClose} className="px-4 py-2 text-slate-800 font-bold hover:bg-slate-800 rounded text-md transition-all">Cancel</button>
           <button onClick={handleSubmit} disabled={loading} className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded text-sm transition-all shadow-md active:scale-95">
             {loading ? "..." : "Confirm Receipt"}
           </button>
@@ -165,7 +165,7 @@ const QCModal = ({ order, onClose, onSuccess, user }) => {
 
 // 🟢 MODAL: DIRECT RECEIVE
 const DirectReceiveModal = ({ order, onClose, onSuccess, user }) => {
-  const item = order.selectedItem; 
+  const item = order.selectedItem;
   const orderedTotal = Number(item?.orderedQty || item?.qtyOrdered || 0);
   const receivedSoFar = Number(item?.receivedQty || 0);
   const remaining = orderedTotal - receivedSoFar;
@@ -175,8 +175,8 @@ const DirectReceiveModal = ({ order, onClose, onSuccess, user }) => {
     qtyPerBox: "",
     looseQty: "",
     lotNumber: "",
-    billNumber: "", 
-    receivedDate: new Date().toISOString().split('T')[0], 
+    billNumber: "",
+    receivedDate: new Date().toISOString().split('T')[0],
     discountPercent: order.discountPercent || 0,
     gstPercent: order.gstPercent || 18,
   });
@@ -194,14 +194,14 @@ const DirectReceiveModal = ({ order, onClose, onSuccess, user }) => {
     setLoading(true);
     try {
       const res = await api.put(`procurement/receive/${order._id}`, {
-        itemId: item.item_id, 
+        itemId: item.item_id,
         mode: "direct",
         qtyReceived: calculatedTotal,
         lotNumber: formData.lotNumber,
-        billNumber: formData.billNumber, 
-        receivedDate: formData.receivedDate, 
+        billNumber: formData.billNumber,
+        receivedDate: formData.receivedDate,
         qcBy: user?.name || "Direct",
-        orderedQty: orderedTotal, 
+        orderedQty: orderedTotal,
         discountPercent: formData.discountPercent,
         gstPercent: formData.gstPercent,
         breakdown: {
@@ -225,60 +225,60 @@ const DirectReceiveModal = ({ order, onClose, onSuccess, user }) => {
         <div className="bg-emerald-50 px-6 py-4 border-b border-emerald-100 flex justify-between items-center shrink-0">
           <div>
             <h3 className="font-bold text-emerald-800">Direct Intake: {item?.itemName}</h3>
-            <p className="text-[10px] font-bold text-emerald-600 uppercase">Remaining: {Math.max(0, remaining)} units</p>
+            <p className="text-xs font-bold text-emerald-600 uppercase">Remaining: {Math.max(0, remaining)} units</p>
           </div>
-          {extraPieces > 0 && <span className="bg-orange-500 text-white text-[10px] px-2 py-1 rounded-lg font-black animate-bounce">+{extraPieces} SURPLUS</span>}
+          {extraPieces > 0 && <span className="bg-orange-500 text-white text-[10px] px-2 py-1 rounded-lg font-bold animate-bounce">+{extraPieces} SURPLUS</span>}
         </div>
-        
+
         <div className="p-6 space-y-5 overflow-y-auto">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1 mb-1"><FiCalendar /> Receipt Date</label>
+              <label className="text-md font-bold text-slate-800 uppercase flex items-center gap-1 mb-1"><FiCalendar /> Receipt Date</label>
               <input type="date" className="w-full border p-2 rounded-xl font-bold text-sm bg-slate-50" value={formData.receivedDate} onChange={(e) => setFormData({ ...formData, receivedDate: e.target.value })} />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1 mb-1"><FiFileText /> Bill Number</label>
+              <label className="text-md font-bold text-slate-800 uppercase flex items-center gap-1 mb-1"><FiFileText /> Bill Number</label>
               <input type="text" placeholder="INV-XXX" className="w-full border p-2 rounded-xl font-bold text-sm bg-slate-50" value={formData.billNumber} onChange={(e) => setFormData({ ...formData, billNumber: e.target.value })} />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase">Boxes</label>
+              <label className="text-md font-bold text-slate-800 uppercase">Boxes</label>
               <input type="number" className="w-full border p-3 rounded-xl mt-1 font-bold" value={formData.noOfBoxes} onChange={(e) => setFormData({ ...formData, noOfBoxes: e.target.value })} />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase">Qty/Box</label>
+              <label className="text-md font-bold text-slate-800 uppercase">Qty/Box</label>
               <input type="number" className="w-full border p-3 rounded-xl mt-1 font-bold" value={formData.qtyPerBox} onChange={(e) => setFormData({ ...formData, qtyPerBox: e.target.value })} />
             </div>
           </div>
           <div className="bg-orange-50 p-4 rounded-xl border border-orange-100">
-            <label className="text-[10px] font-bold text-orange-600 uppercase">Loose Pieces</label>
-            <input type="number" className="w-full border-orange-200 border p-3 rounded-xl mt-1 font-black text-orange-700" value={formData.looseQty} onChange={(e) => setFormData({ ...formData, looseQty: e.target.value })} />
+            <label className="text-md font-bold text-orange-800 uppercase">Loose Pieces</label>
+            <input type="number" className="w-full border-orange-200 border p-3 rounded-xl mt-1 font-bold text-orange-700" value={formData.looseQty} onChange={(e) => setFormData({ ...formData, looseQty: e.target.value })} />
           </div>
           <div className="grid grid-cols-2 gap-4 bg-blue-50 p-4 rounded-xl border border-blue-100">
             <div>
-              <label className="text-[10px] font-black text-blue-600 uppercase">Disc (%)</label>
+              <label className="text-md font-bold text-blue-600 uppercase">Disc (%)</label>
               <input type="number" className="w-full border p-2 rounded mt-1 font-bold bg-white" value={formData.discountPercent} onChange={(e) => setFormData({ ...formData, discountPercent: e.target.value })} />
             </div>
             <div>
-              <label className="text-[10px] font-black text-blue-600 uppercase">GST (%)</label>
+              <label className="text-md font-bold text-blue-600 uppercase">GST (%)</label>
               <input type="number" className="w-full border p-2 rounded mt-1 font-bold bg-white" value={formData.gstPercent} onChange={(e) => setFormData({ ...formData, gstPercent: e.target.value })} />
             </div>
           </div>
           <div className="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <span className="text-xs font-bold text-slate-500 uppercase">Final Total Pcs</span>
-            <span className="text-2xl font-black text-slate-900">{calculatedTotal}</span>
+            <span className="text-md font-bold text-slate-500 uppercase">Final Total Pcs</span>
+            <span className="text-2xl font-bold text-slate-900">{calculatedTotal}</span>
           </div>
           <div>
-            <label className="text-[10px] font-bold text-slate-500 uppercase">Batch ID</label>
+            <label className="text-md font-bold text-slate-800 uppercase">Batch ID</label>
             <input type="text" className="w-full border p-3 rounded-xl mt-1 font-mono text-sm uppercase" value={formData.lotNumber} onChange={(e) => setFormData({ ...formData, lotNumber: e.target.value })} />
           </div>
         </div>
 
         <div className="px-6 py-4 bg-slate-50 flex justify-end gap-3 border-t border-slate-200 shrink-0">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-200 rounded-xl">Cancel</button>
-          <button onClick={handleSubmit} disabled={loading || calculatedTotal === 0} className="px-6 py-2 text-sm font-black bg-emerald-600 text-white rounded-xl shadow-lg active:scale-95 transition-all">
+          <button onClick={onClose} className="px-4 py-2 text-md font-bold text-slate-800 hover:bg-slate-200 rounded-xl">Cancel</button>
+          <button onClick={handleSubmit} disabled={loading || calculatedTotal === 0} className="px-6 py-2 text-md font-bold bg-emerald-600 text-white rounded-xl shadow-lg active:scale-95 transition-all">
             {loading ? "Receiving..." : "Confirm Receipt"}
           </button>
         </div>
@@ -354,7 +354,7 @@ export default function ReceiveStockPage() {
       (h.itemName || "").toLowerCase().includes(historyFilter.toLowerCase()) ||
       (h.vendor || "").toLowerCase().includes(historyFilter.toLowerCase()) ||
       (h.receivedBy || "").toLowerCase().includes(historyFilter.toLowerCase()) ||
-      (h.billNumber || "").toLowerCase().includes(historyFilter.toLowerCase()) 
+      (h.billNumber || "").toLowerCase().includes(historyFilter.toLowerCase())
   );
 
   return (
@@ -362,10 +362,10 @@ export default function ReceiveStockPage() {
       <div className="space-y-4">
         <div className="flex justify-between items-end border-b border-slate-200 pb-4">
           <div>
-            <h1 className="text-2xl font-black text-slate-800">
+            <h1 className="text-2xl font-bold text-slate-800">
               Pending Receipts (GRN)
             </h1>
-            <p className="text-slate-500 text-sm">
+            <p className="text-slate-800 font-bold text-md">
               Action items requiring receipt.
             </p>
           </div>
@@ -379,7 +379,7 @@ export default function ReceiveStockPage() {
             />
             <button
               onClick={fetchData}
-              className="p-2 bg-slate-100 border rounded hover:bg-slate-200 transition-colors"
+              className="p-2 bg-slate-100 border rounded hover:bg-slate-600 transition-colors"
             >
               <FiRefreshCw className={loading ? "animate-spin" : ""} />
             </button>
@@ -387,33 +387,33 @@ export default function ReceiveStockPage() {
         </div>
 
         <div className="border border-slate-300 rounded overflow-hidden shadow-sm">
-          <table className="w-full text-left text-sm border-collapse">
-            <thead className="bg-slate-100 text-slate-600 border-b border-slate-300">
+          <table className="w-full text-left text-lg border-collapse">
+            <thead className="bg-slate-100 text-slate-800 border-b border-slate-300">
               <tr>
-                <th className="p-3 font-bold border-r">PO #</th>
-                <th className="p-3 font-bold border-r">Item Details</th>
-                <th className="p-3 font-bold border-r text-right">
+                <th className="p-3 font-semibold border-r">PO #</th>
+                <th className="p-3 font-semibold border-r">Item Details</th>
+                <th className="p-3 font-semibold border-r text-right">
                   Unit Price
                 </th>
-                <th className="p-3 font-bold border-r text-center text-[10px]">
+                <th className="p-3 font-semibold border-r text-center text-lg">
                   Tax / Disc
                 </th>
-                <th className="p-3 font-bold border-r text-right">Bal Qty</th>
-                <th className="p-3 font-bold border-r text-right text-blue-600">
+                <th className="p-3 font-semibold border-r text-right">Bal Qty</th>
+                <th className="p-3 font-semibold border-r text-right text-blue-600">
                   Total Payable
                 </th>
-                <th className="p-3 font-bold text-center">Action</th>
+                <th className="p-3 font-semibold text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="p-6 text-center text-slate-400">
+                  <td colSpan="7" className="p-6 text-center text-slate-600">
                     {loading ? "Syncing..." : "No pending purchase orders found."}
                   </td>
                 </tr>
               ) : (
-                filteredOrders.flatMap((order) => 
+                filteredOrders.flatMap((order) =>
                   (order.items || []).map((item, idx) => {
                     const ordered = Number(item.orderedQty || item.qtyOrdered || 0);
                     const received = Number(item.receivedQty || 0);
@@ -428,43 +428,43 @@ export default function ReceiveStockPage() {
 
                     return (
                       <tr key={`${order._id}-${idx}`} className="hover:bg-blue-50/50 transition-colors group">
-                        <td className="p-3 border-r font-mono text-[10px] text-slate-400 group-hover:text-blue-600 transition-colors">
+                        <td className="p-3 border-r font-mono text-md text-slate-800 group-hover:text-blue-600 transition-colors">
                           {order._id.toString().substr(-6).toUpperCase()}
                         </td>
-                        <td className="p-3 border-r">
-                          <div className="font-black text-slate-800 text-xs">
+                        <td className="p-3 border-r font-bold">
+                          <div className="font-bold text-slate-600 text-md">
                             {item.itemName || "Unnamed Item"}
                           </div>
-                          <div className="text-[9px] font-bold text-slate-400 uppercase tracking-tight">
+                          <div className="text-md font-bold text-slate-600 uppercase tracking-tight">
                             {order.vendor_id?.name || "Unknown Vendor"}
                           </div>
                         </td>
-                        <td className="p-3 border-r text-right font-mono font-bold text-slate-600 text-xs">
+                        <td className="p-3 border-r text-right font-mono font-bold text-slate-700 text-md">
                           ₹{(item.unitPrice || 0).toLocaleString()}
                         </td>
                         <td className="p-3 border-r text-center">
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-[8px] font-black bg-blue-50 text-blue-600 px-1 rounded">GST: {order.gstPercent || 18}%</span>
-                            <span className="text-[8px] font-black bg-orange-50 text-orange-600 px-1 rounded">DISC: {order.discountPercent || 0}%</span>
+                            <span className="text-md font-bold bg-blue-50 text-blue-600 px-1 rounded">GST: {order.gstPercent || 18}%</span>
+                            <span className="text-md font-bold bg-orange-50 text-orange-600 px-1 rounded">DISC: {order.discountPercent || 0}%</span>
                           </div>
                         </td>
-                        <td className="p-3 border-r text-right font-mono text-red-600 font-black bg-red-50/30">
+                        <td className="p-3 border-r text-right font-mono text-red-600 font-bold bg-red-50/30">
                           {remaining}
                         </td>
-                        <td className="p-3 border-r text-right font-mono font-black text-blue-700 bg-blue-50/30">
+                        <td className="p-3 border-r text-right font-mono font-bold text-blue-700 bg-blue-50/30">
                           ₹{finalPayable.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </td>
                         <td className="p-2 text-center">
                           <div className="flex gap-1.5 justify-center">
                             <button
                               onClick={() => setDirectModal({ ...order, selectedItem: item })}
-                              className="bg-white border border-emerald-200 text-emerald-600 hover:bg-emerald-600 hover:text-white p-2 rounded-lg text-[10px] font-black uppercase flex items-center gap-1 transition-all active:scale-90"
+                              className="bg-white border border-emerald-200 text-emerald-600 hover:bg-emerald-600 hover:text-white p-2 rounded-lg text-md font-bold uppercase flex items-center gap-1 transition-all active:scale-90"
                             >
                               <FiPlus /> Direct
                             </button>
                             <button
                               onClick={() => setQcModal({ ...order, selectedItem: item })}
-                              className="bg-white border border-purple-200 text-purple-600 hover:bg-purple-600 hover:text-white p-2 rounded-lg text-[10px] font-black uppercase flex items-center gap-1 transition-all active:scale-90"
+                              className="bg-white border border-purple-200 text-purple-600 hover:bg-purple-600 hover:text-white p-2 rounded-lg text-md font-bold uppercase flex items-center gap-1 transition-all active:scale-90"
                             >
                               <FiShield /> QC
                             </button>
@@ -486,20 +486,20 @@ export default function ReceiveStockPage() {
             <FiCheckSquare /> Reception History
           </h3>
           <div className="relative">
-            <FiSearch className="absolute left-3 top-3 text-slate-400" />
+            <FiSearch className="absolute left-3 top-3 text-slate-600 text-md" />
             <input
               type="text"
               placeholder="Search by Item, Vendor, User or Bill..."
               value={historyFilter}
               onChange={(e) => setHistoryFilter(e.target.value)}
-              className="pl-10 p-2 border border-slate-300 rounded text-sm w-72 shadow-sm outline-none focus:ring-2 focus:ring-blue-500"
+              className="pl-10 p-2 border border-slate-300 rounded text-md w-72 shadow-sm outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>
 
         <div className="border border-slate-300 rounded overflow-hidden shadow-sm max-h-[500px] overflow-y-auto">
-          <table className="w-full text-left text-sm border-collapse">
-            <thead className="bg-slate-50 text-slate-500 font-bold border-b border-slate-300 sticky top-0 z-10 shadow-sm">
+          <table className="w-full text-left text-lg border-collapse">
+            <thead className="bg-slate-50 text-slate-800 font-semibold border-b border-slate-300 sticky top-0 z-10 shadow-sm">
               <tr>
                 <th className="p-3 border-r">Date / Item</th>
                 <th className="p-3 border-r">Bill / Inv #</th>
@@ -529,19 +529,19 @@ export default function ReceiveStockPage() {
                   return (
                     <tr key={`${log.lotNumber || idx}-${idx}`} className="hover:bg-slate-50 transition-colors">
                       <td className="p-3 border-r">
-                        <div className="text-[10px] text-slate-400 font-mono">{new Date(log.date).toLocaleDateString()}</div>
-                        <div className="font-bold text-slate-800 text-xs">{log.itemName}</div>
-                        <div className="text-[9px] text-slate-400 font-bold uppercase">{log.vendor}</div>
+                        <div className="text-md text-slate-800 font-mono">{new Date(log.date).toLocaleDateString()}</div>
+                        <div className="font-bold text-slate-800 text-md">{log.itemName}</div>
+                        <div className="text-md text-slate-800 font-bold uppercase">{log.vendor}</div>
                       </td>
-                      <td className="p-3 border-r font-mono text-xs text-blue-600 font-bold">
+                      <td className="p-3 border-r font-mono text-md text-blue-600 font-bold">
                         {log.billNumber || "--"}
                       </td>
                       <td className="p-3 border-r text-right font-mono font-bold text-emerald-600">+{qty}</td>
-                      <td className="p-3 border-r text-right font-mono font-black text-emerald-700 bg-emerald-50/30">
+                      <td className="p-3 border-r text-right font-mono font-bold text-emerald-700 bg-emerald-50/30">
                         ₹{Number(confirmedValue || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="p-3 border-r text-xs font-bold text-slate-700">{log.receivedBy || "N/A"}</td>
-                      <td className="p-3 text-center font-mono text-[10px] text-slate-400 uppercase">{log.lotNumber || "No Lot"}</td>
+                      <td className="p-3 border-r text-md font-bold text-slate-700">{log.receivedBy || "N/A"}</td>
+                      <td className="p-3 text-center font-mono text-md text-slate-800 uppercase">{log.lotNumber || "No Lot"}</td>
                     </tr>
                   );
                 })

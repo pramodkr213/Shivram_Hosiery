@@ -27,17 +27,17 @@ export default function EfficiencyReport() {
   return (
     <AuthGuard requiredPermission="analytics">
       <div className="p-8 bg-slate-50 min-h-screen">
-        
+
         {/* Header Section */}
         <div className="mb-10 flex justify-between items-end">
           <div>
-            <h1 className="text-3xl font-black text-slate-900 tracking-tight">Material Accountability Report</h1>
-            <p className="text-slate-500 font-medium mt-1">Comparing vendor production output vs. material wastage</p>
+            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Material Accountability Report</h1>
+            <p className="text-slate-800 font-bold mt-1">Comparing vendor production output vs. material wastage</p>
           </div>
           <div className="flex gap-4">
             <div className="bg-white p-3 rounded-xl border border-slate-200 flex items-center gap-3">
               <FiCalendar className="text-blue-600" />
-              <span className="text-sm font-bold text-slate-700">Dec 2025</span>
+              <span className="text-lg font-bold text-slate-800">Dec 2025</span>
             </div>
           </div>
         </div>
@@ -46,11 +46,11 @@ export default function EfficiencyReport() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
             <div className="flex justify-between items-start mb-4">
-              <div className="p-3 bg-blue-50 text-blue-600 rounded-xl"><FiBarChart2 size={24}/></div>
-              <span className="text-xs font-black text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">+12% vs last month</span>
+              <div className="p-3 bg-blue-50 text-blue-600 rounded-xl"><FiBarChart2 size={28} /></div>
+              <span className="text-md font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">+12% vs last month</span>
             </div>
-            <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Avg. Factory Wastage</p>
-            <h2 className="text-3xl font-black text-slate-900 mt-1">2.4%</h2>
+            <p className="text-slate-800 text-md font-bold uppercase tracking-wider">Avg. Factory Wastage</p>
+            <h2 className="text-3xl font-bold text-slate-900 mt-1">2.4%</h2>
           </div>
         </div>
 
@@ -58,7 +58,7 @@ export default function EfficiencyReport() {
         <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
           <table className="w-full text-left">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-100 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+              <tr className="bg-slate-50 border-b border-slate-100 text-2xl font-semibold text-slate-800 uppercase tracking-wide">
                 <th className="p-6">Vendor Name</th>
                 <th className="p-6">Total Produced</th>
                 <th className="p-6">Total Wastage (KG)</th>
@@ -73,32 +73,32 @@ export default function EfficiencyReport() {
                 <tr key={index} className="hover:bg-slate-50/50 transition-colors">
                   <td className="p-6">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-500">
+                      <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-600">
                         <FiUser />
                       </div>
                       <span className="font-bold text-slate-800">{vendor.name}</span>
                     </div>
                   </td>
-                  <td className="p-6 font-black text-slate-900">{vendor.totalProduced} <span className="text-[10px] text-slate-400">PCS</span></td>
-                  <td className="p-6 font-black text-red-600">{vendor.totalWastage.toFixed(2)} <span className="text-[10px]">KG</span></td>
+                  <td className="p-6 font-bold text-slate-900">{vendor.totalProduced} <span className="text-md text-slate-700">PCS</span></td>
+                  <td className="p-6 font-bold text-red-600">{vendor.totalWastage.toFixed(2)} <span className="text-md text-slate-700">KG</span></td>
                   <td className="p-6">
                     <div className="flex items-center gap-4">
                       <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden max-w-[100px]">
-                        <div 
+                        <div
                           className={`h-full rounded-full ${vendor.efficiency > 95 ? 'bg-emerald-500' : 'bg-amber-500'}`}
                           style={{ width: `${vendor.efficiency}%` }}
                         ></div>
                       </div>
-                      <span className="font-black text-slate-800 text-sm">{vendor.efficiency}%</span>
+                      <span className="font-bold text-slate-800 text-md">{vendor.efficiency}%</span>
                     </div>
                   </td>
                   <td className="p-6 text-right">
                     {vendor.efficiency < 90 ? (
-                      <span className="inline-flex items-center gap-1 text-red-600 font-black text-[10px] uppercase bg-red-50 px-3 py-1 rounded-full border border-red-100">
+                      <span className="inline-flex items-center gap-1 text-red-600 font-bold text-md uppercase bg-red-50 px-3 py-1 rounded-full border border-red-100">
                         <FiAlertCircle /> High Wastage
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-emerald-600 font-black text-[10px] uppercase bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100">
+                      <span className="inline-flex items-center gap-1 text-emerald-600 font-bold text-md uppercase bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100">
                         <FiTrendingUp /> Optimal
                       </span>
                     )}
